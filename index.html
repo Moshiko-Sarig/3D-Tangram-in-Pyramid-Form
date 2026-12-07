@@ -1,1163 +1,128 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>מעצב טנגרם פירמידה תלת-ממדי מעץ | סטודיו נגרות</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Hebrew Google Font: Heebo -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- Three.js r128 & OrbitControls -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-
-    <style>
-        body {
-            font-family: 'Heebo', sans-serif;
-            background-color: #141210;
-            color: #f5f2ed;
-            overflow-x: hidden;
-        }
-        /* Custom scrollbar for dark woodworking theme */
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #1c1917;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #44403c;
-            border-radius: 9999px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #d97706;
-        }
-        /* Range slider styling */
-        input[type="range"] {
-            -webkit-appearance: none;
-            appearance: none;
-            background: #292524;
-            height: 6px;
-            border-radius: 9999px;
-            outline: none;
-        }
-        input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 18px;
-            height: 18px;
-            border-radius: 50%;
-            background: #f59e0b;
-            cursor: pointer;
-            border: 2px solid #1c1917;
-            box-shadow: 0 0 8px rgba(245, 158, 11, 0.45);
-            transition: transform 0.15s ease;
-        }
-        input[type="range"]::-webkit-slider-thumb:hover {
-            transform: scale(1.15);
-        }
-        #canvas-container canvas {
-            display: block;
-            width: 100%;
-            height: 100%;
-            outline: none;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>טנגרם פירמידה מעץ | תכנון, חיתוך והרכבה</title>
+<meta name="description" content="תכנון פאזל פירמידה תלת-ממדי מעץ: מידות חיתוך, זוויות, מילוי וסדר הרכבה.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath fill='%231b6c80' d='M14 2 8 13h12z'/%3E%3Cpath fill='%23b57b1c' d='M7.500 14 1.500 25h12z'/%3E%3Cpath fill='%232f70bb' d='M20.500 14l-6 11h12z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Hebrew:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
 </head>
-<body class="h-screen w-screen flex flex-col lg:flex-row overflow-hidden select-none">
+<body>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 28 28" aria-hidden="true"><path fill="#1b6c80" d="M14 2 8 13h12z"/><path fill="#b57b1c" d="M7.500 14 1.500 25h12z"/><path fill="#2f70bb" d="M20.500 14l-6 11h12z"/></svg>
+    טנגרם פירמידה
+  </div>
+  <div class="tabs" role="tablist" aria-label="שלבי העבודה">
+    <button role="tab" id="tab-plan" data-tab="plan" aria-controls="work">תכנון</button>
+    <button role="tab" id="tab-cut" data-tab="cut" aria-controls="cut">חיתוך</button>
+    <button role="tab" id="tab-build" data-tab="build" aria-controls="work">הרכבה</button>
+  </div>
+  <div class="actions">
+    <button class="btn" id="share">העתקת קישור</button>
+    <button class="btn primary" id="print">הדפסה</button>
+  </div>
+</header>
 
-    <!-- Right Sidebar (in RTL): Woodworking Blueprints & Controls -->
-    <aside class="w-full lg:w-[410px] xl:w-[440px] bg-[#1a1715] border-b lg:border-b-0 lg:border-l border-stone-800 flex flex-col h-[48vh] lg:h-full z-20 shadow-2xl">
-        <!-- Header -->
-        <div class="px-5 py-4 border-b border-stone-800/80 bg-[#151311] flex items-center justify-between">
-            <div>
-                <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shadow-[0_0_8px_#f59e0b]"></span>
-                    <h1 class="text-lg font-bold tracking-tight text-stone-100">טנגרם פירמידה 3D מעץ</h1>
-                </div>
-                <p class="text-xs text-stone-400 mt-0.5">פאזל ארבעון משוכלל (6 חלקים) • רמת אתגר למבוגרים</p>
-            </div>
-            <span class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                100% מדויק
-            </span>
+<div class="shell">
+  <details class="settings" id="settings" open>
+    <summary>הגדרות הפירמידה</summary>
+    <form id="form" onsubmit="return false">
+      <fieldset class="group">
+        <legend>מספר חלקים</legend>
+        <div class="models" id="models"></div>
+        <p class="help">פתרונות: בלי לספור סיבוב של כל הפירמידה או החלפה בין חלקים זהים.</p>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>מידות</legend>
+        <div class="field">
+          <div class="row"><label for="edge">צלע הפירמידה</label><span class="entry"><input type="number" id="edge" min="24" max="60" step="0.5"><i>ס"מ</i></span></div>
+          <input type="range" id="edge-range" min="24" max="60" step="0.5" aria-label="צלע הפירמידה">
         </div>
-
-        <!-- Scrollable Content -->
-        <div class="flex-1 overflow-y-auto p-4 space-y-5">
-
-            <!-- Section 1: Global Pyramid Dimensions -->
-            <section class="bg-stone-900/70 border border-stone-800 rounded-2xl p-4">
-                <div class="flex items-center justify-between mb-2">
-                    <label for="size-slider" class="text-sm font-semibold text-stone-200">אורך צלע הפירמידה הכולל (L)</label>
-                    <span id="size-value" class="text-base font-bold text-amber-400 bg-amber-500/10 px-2.5 py-0.5 rounded-lg border border-amber-500/20">36 ס"מ</span>
-                </div>
-                <input id="size-slider" type="range" min="24" max="50" step="1" value="36" class="w-full my-2">
-                <div class="flex justify-between text-[11px] text-stone-500 mb-3">
-                    <span>24 ס"מ (קומפקטי)</span>
-                    <span>36 ס"מ (מומלץ)</span>
-                    <span>50 ס"מ (ענק)</span>
-                </div>
-
-                <!-- Live Metrics Grid -->
-                <div class="grid grid-cols-3 gap-2 pt-2 border-t border-stone-800/80">
-                    <div class="bg-stone-950/60 rounded-xl p-2.5 text-center border border-stone-800/50">
-                        <div class="text-[11px] text-stone-400">גובה כולל</div>
-                        <div id="metric-height" class="text-sm font-bold text-stone-100 mt-0.5">29.4 ס"מ</div>
-                    </div>
-                    <div class="bg-stone-950/60 rounded-xl p-2.5 text-center border border-stone-800/50">
-                        <div class="text-[11px] text-stone-400">שטח בסיס</div>
-                        <div id="metric-area" class="text-sm font-bold text-stone-100 mt-0.5">561 סמ"ר</div>
-                    </div>
-                    <div class="bg-stone-950/60 rounded-xl p-2.5 text-center border border-stone-800/50">
-                        <div class="text-[11px] text-stone-400">משקל מוערך</div>
-                        <div id="metric-weight" class="text-sm font-bold text-amber-300 mt-0.5">4.2 ק"ג</div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section 2: 6 Pieces Selector -->
-            <section>
-                <div class="flex items-center justify-between mb-2.5">
-                    <h2 class="text-sm font-semibold text-stone-200">חלקי הפאזל (לחץ לבחירה)</h2>
-                    <button id="btn-isolate" class="text-xs px-2.5 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-300 border border-stone-700 transition flex items-center gap-1.5">
-                        <span id="isolate-dot" class="w-2 h-2 rounded-full bg-stone-500"></span>
-                        בודד חלק נבחר
-                    </button>
-                </div>
-                <div id="pieces-list" class="grid grid-cols-2 gap-2">
-                    <!-- Populated dynamically by JS -->
-                </div>
-            </section>
-
-            <!-- Section 3: Selected Piece Woodworking Blueprint Card -->
-            <section id="piece-detail-card" class="bg-stone-900/80 border border-stone-800 rounded-2xl p-4 space-y-4">
-                <div class="flex items-start justify-between gap-2 border-b border-stone-800 pb-3">
-                    <div>
-                        <span id="detail-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-400">חלק 1 מתוך 6</span>
-                        <h3 id="detail-name" class="text-base font-bold text-stone-100 mt-1">טריז בסיס שמאלי</h3>
-                    </div>
-                    <div id="detail-swatch" class="w-6 h-6 rounded-lg border border-stone-600 shrink-0 mt-1"></div>
-                </div>
-
-                <!-- Role in Puzzle -->
-                <p id="detail-role" class="text-xs leading-relaxed text-stone-300 bg-stone-950/50 p-3 rounded-xl border border-stone-800/70">
-                    <!-- Dynamic -->
-                </p>
-
-                <!-- Panels to Cut -->
-                <div>
-                    <h4 class="text-xs font-semibold text-stone-400 mb-2 flex items-center gap-1.5">
-                        <svg class="w-3.5 h-3.5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h7"></path></svg>
-                        פלטות עץ לחיתוך (עובי מומלץ: 6–8 מ"מ)
-                    </h4>
-                    <div id="detail-panels" class="space-y-1.5 text-xs">
-                        <!-- Dynamic -->
-                    </div>
-                </div>
-
-                <!-- 2D SVG Cutting Diagram -->
-                <div class="bg-[#12100e] border border-stone-800 rounded-xl p-3">
-                    <div class="flex items-center justify-between mb-1.5">
-                        <span class="text-[11px] font-medium text-stone-400">שרטוט חיתוך דו-ממדי (ס"מ)</span>
-                        <span class="text-[10px] text-stone-500">פרופורציה מדויקת</span>
-                    </div>
-                    <div id="detail-svg-container" class="w-full flex items-center justify-center py-1">
-                        <!-- Dynamic SVG -->
-                    </div>
-                </div>
-
-                <!-- Woodworking Angles & Filler Volume -->
-                <div class="grid grid-cols-2 gap-2.5">
-                    <div class="bg-stone-950/60 border border-stone-800/70 rounded-xl p-3">
-                        <div class="text-[11px] text-stone-400 mb-1">זוויות חיבור / גרונג</div>
-                        <div id="detail-angles" class="text-xs text-stone-200 space-y-1 font-medium">
-                            <!-- Dynamic -->
-                        </div>
-                    </div>
-                    <div class="bg-stone-950/60 border border-stone-800/70 rounded-xl p-3">
-                        <div class="text-[11px] text-stone-400 mb-1">נפח חלול ומילוי</div>
-                        <div id="detail-volume" class="text-xs text-stone-200 space-y-1">
-                            <!-- Dynamic -->
-                        </div>
-                    </div>
-                </div>
-            </section>
-
+        <div class="field">
+          <div class="row"><label for="thickness">עובי הפלטה</label><span class="entry"><input type="number" id="thickness" min="2" max="18" step="0.1" aria-describedby="h-thickness"><i>מ"מ</i></span></div>
+          <p class="help" id="h-thickness">מודדים את הפלטה בקליבר. פלטה של 6 מ"מ היא לפעמים 5.5.</p>
         </div>
-    </aside>
-
-    <!-- Main 3D Viewport -->
-    <main class="relative flex-1 h-[52vh] lg:h-full bg-[#12100e] overflow-hidden">
-        <!-- Three.js Canvas Container -->
-        <div id="canvas-container" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
-
-        <!-- Top-Right Floating Toolbar (Visual Modes) -->
-        <div class="absolute top-4 right-4 flex flex-wrap items-center gap-2 z-10">
-            <!-- Material Toggle -->
-            <div class="bg-stone-900/90 backdrop-blur-md border border-stone-700/80 rounded-xl p-1 flex items-center shadow-lg">
-                <button id="mode-wood" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-600 text-white transition">
-                    עץ ליבנה טבעי
-                </button>
-                <button id="mode-color" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-stone-300 hover:text-white transition">
-                    צבעי זיהוי
-                </button>
-            </div>
-
-            <!-- Ghost Shell Toggle -->
-            <button id="btn-ghost" class="px-3 py-2 rounded-xl text-xs font-semibold bg-stone-900/90 backdrop-blur-md border border-stone-700/80 text-stone-300 hover:text-white hover:border-amber-500/50 transition shadow-lg flex items-center gap-1.5">
-                <span id="ghost-indicator" class="w-2 h-2 rounded-full bg-stone-500"></span>
-                מעטפת שקיפות
-            </button>
-
-            <!-- Reset Camera -->
-            <button id="btn-reset-cam" title="איפוס מצלמה" class="p-2 rounded-xl bg-stone-900/90 backdrop-blur-md border border-stone-700/80 text-stone-300 hover:text-white hover:border-amber-500/50 transition shadow-lg">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
-            </button>
+        <div class="field">
+          <div class="row"><label for="gap">מרווח בין חלקים</label><span class="entry"><input type="number" id="gap" min="0" max="3" step="0.1" aria-describedby="h-gap"><i>מ"מ</i></span></div>
+          <p class="help" id="h-gap">כבר מופחת ממידות החיתוך.</p>
         </div>
+      </fieldset>
 
-        <!-- Top-Left Scale Legend -->
-        <div class="absolute top-4 left-4 hidden sm:flex items-center gap-2 bg-stone-900/80 backdrop-blur-md border border-stone-800 rounded-xl px-3 py-1.5 text-[11px] text-stone-400 pointer-events-none">
-            <span class="w-2 h-2 rounded-sm bg-stone-600"></span>
-            <span>רשת רצפה: כל משבצת = 5×5 ס"מ</span>
+      <fieldset class="group">
+        <legend>שיטת חיתוך</legend>
+        <div class="seg">
+          <label><input type="radio" name="method" value="bevel">גרונג</label>
+          <label><input type="radio" name="method" value="square">ישר, <span class="num">90°</span></label>
         </div>
+        <p class="help" id="h-method"></p>
+      </fieldset>
 
-        <!-- Bottom Floating Assembly Controls Bar -->
-        <div class="absolute bottom-4 left-1/2 -translate-x-1/2 w-[94%] max-w-2xl bg-stone-900/92 backdrop-blur-md border border-stone-700/80 rounded-2xl p-3.5 shadow-2xl z-10">
-            <div class="flex flex-col sm:flex-row items-center gap-3 sm:gap-5">
-
-                <!-- Explode Slider -->
-                <div class="w-full sm:flex-1">
-                    <div class="flex items-center justify-between text-xs mb-1.5">
-                        <span class="font-semibold text-stone-200">פירוק / הרכבה חופשית</span>
-                        <span id="explode-val" class="text-amber-400 font-bold">0%</span>
-                    </div>
-                    <input id="explode-slider" type="range" min="0" max="100" value="0" class="w-full">
-                </div>
-
-                <!-- Divider -->
-                <div class="hidden sm:block w-px h-9 bg-stone-700/80"></div>
-
-                <!-- Step-by-Step Assembly Controls -->
-                <div class="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-2">
-                    <div class="text-xs text-stone-300 ml-1">
-                        <div class="text-[10px] text-stone-400">הרכבה שלב אחר שלב</div>
-                        <div id="step-label" class="font-bold text-amber-400">מצב חופשי</div>
-                    </div>
-
-                    <div class="flex items-center gap-1.5">
-                        <button id="btn-step-prev" title="שלב קודם" class="p-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-700 transition">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
-                        </button>
-                        <button id="btn-step-play" title="הפעל / השהה הרכבה" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-md">
-                            <svg id="icon-play" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"></path></svg>
-                            <svg id="icon-pause" class="w-3.5 h-3.5 hidden" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
-                            <span id="play-text">הרכב</span>
-                        </button>
-                        <button id="btn-step-next" title="שלב הבא" class="p-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-700 transition">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
-                        </button>
-                    </div>
-                </div>
-
-            </div>
+      <fieldset class="group">
+        <legend>מילוי פנימי</legend>
+        <div class="field">
+          <label for="filler" class="muted">חומר</label>
+          <select id="filler" aria-describedby="h-filler"></select>
+          <p class="help" id="h-filler"></p>
         </div>
-    </main>
-
-    <script>
-        /**
-         * =====================================================================
-         * 3D WOODEN PYRAMID TANGRAM DESIGNER & ASSEMBLY VISUALIZER
-         * Exact Watertight 6-Piece Regular Tetrahedron Dissection
-         * =====================================================================
-         */
-
-        // --- 1. Application State ---
-        const state = {
-            edgeLengthCm: 36,        // Overall pyramid edge length L (24 - 50 cm)
-            explodeFactor: 0,        // 0 to 1
-            materialMode: 'wood',    // 'wood' | 'color'
-            ghostShell: false,       // Show outer transparent pyramid
-            selectedPieceIndex: 0,   // 0..5
-            isolateSelected: false,  // Isolate selected piece
-            stepMode: false,         // True when in step-by-step assembly
-            currentStep: 6,          // 1..6
-            isPlaying: false,        // Auto-play step animation
-            stepProgress: 1.0,       // 0..1 animation progress for active step piece
-            lastTime: 0
-        };
-
-        // --- 2. Normalized Regular Tetrahedron Geometry (L = 2) ---
-        const SQRT3 = Math.sqrt(3);
-        const SQRT8_3 = Math.sqrt(8 / 3);
-        const SQRT2 = Math.sqrt(2);
-
-        const V = {
-            A: new THREE.Vector3(-1, 0, -1 / SQRT3),
-            B: new THREE.Vector3(1, 0, -1 / SQRT3),
-            C: new THREE.Vector3(0, 0, 2 / SQRT3),
-            D: new THREE.Vector3(0, SQRT8_3, 0)
-        };
-
-        const mid = (p1, p2) => new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5);
-
-        const M = {
-            AB: mid(V.A, V.B),
-            BC: mid(V.B, V.C),
-            CA: mid(V.C, V.A),
-            AD: mid(V.A, V.D),
-            BD: mid(V.B, V.D),
-            CD: mid(V.C, V.D)
-        };
-
-        // Pyramid overall centroid (for outward explode vectors)
-        const PYRAMID_CENTER = new THREE.Vector3(0, SQRT8_3 / 4, 0);
-
-        // --- 3. Exact 6-Piece Definitions (Zero Gaps, Zero Overlap) ---
-        const PIECES_DATA = [
-            {
-                id: 1,
-                name: 'טריז בסיס שמאלי',
-                shortName: 'בסיס שמאלי',
-                type: 'composite',
-                volumeFraction: 0.25,
-                architectColor: '#c26d4a', // Terracotta
-                woodTone: { base: '#d9b98c', grain: '#b88f58', tint: '#e6c9a2' },
-                role: 'חלק א-סימטרי המשלב פינה ורבע ליבה. הוא "נועל" את ציר האלכסון הפנימי ומקשה על המוח לנחש איזו פאה יושבת על השולחן.',
-                panels: [
-                    { kind: 'eq', count: 4, label: 'משולש שווה-צלעות' },
-                    { kind: 'iso', count: 2, label: 'משולש ישר-זווית שווה-שוקיים' }
-                ],
-                angles: [
-                    'חיבור שווה-צלעות: 70.5° (גרונג 35.3°)',
-                    'חיבור ליבה ישר: 90° (גרונג 45°)',
-                    'חיבור משופע פנימי: 54.7° (גרונג 27.4°)'
-                ],
-                // 6 outer faces (shared internal face M_AB-M_CA-M_AD omitted)
-                faces: [
-                    [V.A, M.AB, M.CA],
-                    [V.A, M.CA, M.AD],
-                    [V.A, M.AD, M.AB],
-                    [M.AB, M.CD, M.CA],
-                    [M.AB, M.CD, M.AD],
-                    [M.CD, M.CA, M.AD]
-                ],
-                explodeDir: new THREE.Vector3(-0.85, 0.05, -0.35).normalize()
-            },
-            {
-                id: 2,
-                name: 'טריז בסיס ימני',
-                shortName: 'בסיס ימני',
-                type: 'composite',
-                volumeFraction: 0.25,
-                architectColor: '#5b8270', // Sage Green
-                woodTone: { base: '#cfa776', grain: '#a87d48', tint: '#dec096' },
-                role: 'תמונת מראה של הטריז השמאלי. שילוב שני הטריזים יחד יוצר "עריסה" אלכסונית מפתיעה שבה יושבים חלקי הליבה.',
-                panels: [
-                    { kind: 'eq', count: 4, label: 'משולש שווה-צלעות' },
-                    { kind: 'iso', count: 2, label: 'משולש ישר-זווית שווה-שוקיים' }
-                ],
-                angles: [
-                    'חיבור שווה-צלעות: 70.5° (גרונג 35.3°)',
-                    'חיבור ליבה ישר: 90° (גרונג 45°)',
-                    'חיבור משופע פנימי: 54.7° (גרונג 27.4°)'
-                ],
-                faces: [
-                    [V.B, M.AB, M.BC],
-                    [V.B, M.BC, M.BD],
-                    [V.B, M.BD, M.AB],
-                    [M.AB, M.CD, M.BC],
-                    [M.AB, M.CD, M.BD],
-                    [M.CD, M.BC, M.BD]
-                ],
-                explodeDir: new THREE.Vector3(0.85, 0.05, -0.35).normalize()
-            },
-            {
-                id: 3,
-                name: 'טריז ליבה אחורי',
-                shortName: 'ליבה אחורי',
-                type: 'core',
-                volumeFraction: 0.125,
-                architectColor: '#567494', // Slate Blue
-                woodTone: { base: '#c49a6c', grain: '#966d3e', tint: '#d4b087' },
-                role: 'החלק המבלבל ביותר בפאזל! למרות שאין לו פאה שטוחה שיושבת על הבסיס, הוא ממלא את חלל הליבה האחורי ונשען בזווית.',
-                panels: [
-                    { kind: 'eq', count: 2, label: 'משולש שווה-צלעות' },
-                    { kind: 'iso', count: 2, label: 'משולש ישר-זווית שווה-שוקיים' }
-                ],
-                angles: [
-                    'בין שתי פאות ישרות: 90° (גרונג 45°)',
-                    'בין שווה-צלעות לישרה: 54.7° (גרונג 27.4°)',
-                    'בין שתי שוות-צלעות: 109.5° (גרונג 54.7°)'
-                ],
-                faces: [
-                    [M.AB, M.AD, M.BD],
-                    [M.CD, M.AD, M.BD],
-                    [M.AB, M.CD, M.AD],
-                    [M.AB, M.CD, M.BD]
-                ],
-                explodeDir: new THREE.Vector3(0, 0.45, -0.9).normalize()
-            },
-            {
-                id: 4,
-                name: 'טריז ליבה קדמי',
-                shortName: 'ליבה קדמי',
-                type: 'core',
-                volumeFraction: 0.125,
-                architectColor: '#c9973e', // Ochre
-                woodTone: { base: '#dfc49c', grain: '#bd9662', tint: '#ebd4b0' },
-                role: 'זהה בגיאומטריה לליבה האחורית, אך נכנס במהופך כדי לסגור את ה"חריץ" המרכזי לפני הנחת הפינה הקדמית והקודקוד.',
-                panels: [
-                    { kind: 'eq', count: 2, label: 'משולש שווה-צלעות' },
-                    { kind: 'iso', count: 2, label: 'משולש ישר-זווית שווה-שוקיים' }
-                ],
-                angles: [
-                    'בין שתי פאות ישרות: 90° (גרונג 45°)',
-                    'בין שווה-צלעות לישרה: 54.7° (גרונג 27.4°)',
-                    'בין שתי שוות-צלעות: 109.5° (גרונג 54.7°)'
-                ],
-                faces: [
-                    [M.AB, M.BC, M.CA],
-                    [M.CD, M.BC, M.CA],
-                    [M.AB, M.CD, M.BC],
-                    [M.AB, M.CD, M.CA]
-                ],
-                explodeDir: new THREE.Vector3(0, -0.1, 0.95).normalize()
-            },
-            {
-                id: 5,
-                name: 'ארבעון פינה קדמי',
-                shortName: 'פינה קדמי',
-                type: 'tet',
-                volumeFraction: 0.125,
-                architectColor: '#8d667e', // Dusty Plum
-                woodTone: { base: '#d4b283', grain: '#ad8450', tint: '#e3c69d' },
-                role: 'ארבעון משוכלל נקי שסוגר את הקודקוד הקדמי של הבסיס. נראה פשוט, אך קל לטעות ולנסות לשים אותו בפינה אחרת.',
-                panels: [
-                    { kind: 'eq', count: 4, label: 'משולש שווה-צלעות' }
-                ],
-                angles: [
-                    'כל 6 החיבורים זהים: 70.5° (גרונג 35.3°)'
-                ],
-                faces: [
-                    [V.C, M.BC, M.CA],
-                    [V.C, M.CA, M.CD],
-                    [V.C, M.CD, M.BC],
-                    [M.BC, M.CA, M.CD]
-                ],
-                explodeDir: new THREE.Vector3(0, 0.1, 1.35).normalize()
-            },
-            {
-                id: 6,
-                name: 'ארבעון קודקוד עליון',
-                shortName: 'קודקוד עליון',
-                type: 'tet',
-                volumeFraction: 0.125,
-                architectColor: '#7c8552', // Warm Olive
-                woodTone: { base: '#e2cba5', grain: '#bfa071', tint: '#f0dec0' },
-                role: 'אבן הראשה של הפירמידה. מתיישב בדיוק על משטח הליבה העליון וחותם את הפאזל בשלמות גיאומטרית.',
-                panels: [
-                    { kind: 'eq', count: 4, label: 'משולש שווה-צלעות' }
-                ],
-                angles: [
-                    'כל 6 החיבורים זהים: 70.5° (גרונג 35.3°)'
-                ],
-                faces: [
-                    [V.D, M.AD, M.BD],
-                    [V.D, M.BD, M.CD],
-                    [V.D, M.CD, M.AD],
-                    [M.AD, M.BD, M.CD]
-                ],
-                explodeDir: new THREE.Vector3(0, 1.25, 0).normalize()
-            }
-        ];
-
-        // --- 4. Procedural Birch Plywood Texture Generator ---
-        function createWoodTexture(tone) {
-            const canvas = document.createElement('canvas');
-            canvas.width = 512;
-            canvas.height = 512;
-            const ctx = canvas.getContext('2d');
-
-            // Base wood fill
-            ctx.fillStyle = tone.base;
-            ctx.fillRect(0, 0, 512, 512);
-
-            // Subtle warm gradient
-            const grad = ctx.createLinearGradient(0, 0, 512, 512);
-            grad.addColorStop(0, tone.tint);
-            grad.addColorStop(0.5, tone.base);
-            grad.addColorStop(1, tone.tint);
-            ctx.globalAlpha = 0.35;
-            ctx.fillStyle = grad;
-            ctx.fillRect(0, 0, 512, 512);
-
-            // Organic birch grain lines
-            ctx.globalAlpha = 0.22;
-            ctx.strokeStyle = tone.grain;
-            for (let i = 0; i < 95; i++) {
-                const yBase = (i / 95) * 512;
-                ctx.lineWidth = 0.8 + Math.random() * 2.2;
-                ctx.beginPath();
-                const freq = 0.006 + Math.random() * 0.008;
-                const amp = 3 + Math.random() * 7;
-                const phase = Math.random() * Math.PI * 2;
-                for (let x = 0; x <= 512; x += 16) {
-                    const y = yBase + Math.sin(x * freq + phase) * amp;
-                    if (x === 0) ctx.moveTo(x, y);
-                    else ctx.lineTo(x, y);
-                }
-                ctx.stroke();
-            }
-
-            // Fine wood pores / speckles
-            ctx.globalAlpha = 0.08;
-            ctx.fillStyle = '#3d2814';
-            for (let i = 0; i < 600; i++) {
-                const x = Math.random() * 512;
-                const y = Math.random() * 512;
-                ctx.fillRect(x, y, 4 + Math.random() * 14, 1);
-            }
-
-            const texture = new THREE.CanvasTexture(canvas);
-            texture.wrapS = THREE.RepeatWrapping;
-            texture.wrapT = THREE.RepeatWrapping;
-            texture.anisotropy = 4;
-            return texture;
-        }
-
-        // --- 5. Build Exact Watertight BufferGeometry with Outward Winding ---
-        function buildPieceGeometry(faces) {
-            // Compute centroid from unique vertices of this piece
-            const centroid = new THREE.Vector3();
-            let count = 0;
-            faces.forEach(tri => {
-                tri.forEach(v => {
-                    centroid.add(v);
-                    count++;
-                });
-            });
-            centroid.divideScalar(count);
-
-            const positions = [];
-            const uvs = [];
-
-            const e1 = new THREE.Vector3();
-            const e2 = new THREE.Vector3();
-            const normal = new THREE.Vector3();
-            const faceCenter = new THREE.Vector3();
-            const toFace = new THREE.Vector3();
-
-            faces.forEach(tri => {
-                let v0 = tri[0].clone();
-                let v1 = tri[1].clone();
-                let v2 = tri[2].clone();
-
-                // Verify outward-facing winding order
-                e1.subVectors(v1, v0);
-                e2.subVectors(v2, v0);
-                normal.crossVectors(e1, e2);
-
-                faceCenter.copy(v0).add(v1).add(v2).divideScalar(3);
-                toFace.subVectors(faceCenter, centroid);
-
-                if (normal.dot(toFace) < 0) {
-                    // Flip winding
-                    const tmp = v1;
-                    v1 = v2;
-                    v2 = tmp;
-                }
-
-                positions.push(
-                    v0.x, v0.y, v0.z,
-                    v1.x, v1.y, v1.z,
-                    v2.x, v2.y, v2.z
-                );
-
-                // Planar UVs based on local triangle basis so wood grain doesn't stretch
-                const uAxis = new THREE.Vector3().subVectors(v1, v0).normalize();
-                const triNormal = new THREE.Vector3().crossVectors(uAxis, new THREE.Vector3().subVectors(v2, v0)).normalize();
-                const vAxis = new THREE.Vector3().crossVectors(triNormal, uAxis).normalize();
-
-                const p1 = new THREE.Vector3().subVectors(v1, v0);
-                const p2 = new THREE.Vector3().subVectors(v2, v0);
-
-                uvs.push(
-                    0, 0,
-                    p1.dot(uAxis) * 0.8, p1.dot(vAxis) * 0.8,
-                    p2.dot(uAxis) * 0.8, p2.dot(vAxis) * 0.8
-                );
-            });
-
-            const geometry = new THREE.BufferGeometry();
-            geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-            geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-            geometry.computeVertexNormals();
-            return geometry;
-        }
-
-        // --- 6. Three.js Scene Setup ---
-        const container = document.getElementById('canvas-container');
-        const scene = new THREE.Scene();
-        scene.background = new THREE.Color('#12100e');
-
-        const camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 500);
-        const defaultCamPos = new THREE.Vector3(38, 30, 44);
-        camera.position.copy(defaultCamPos);
-
-        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-        renderer.setSize(container.clientWidth, container.clientHeight);
-        renderer.shadowMap.enabled = true;
-        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-        renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.08;
-        container.appendChild(renderer.domElement);
-
-        // OrbitControls
-        const controls = new THREE.OrbitControls(camera, renderer.domElement);
-        controls.enableDamping = true;
-        controls.dampingFactor = 0.06;
-        controls.minDistance = 15;
-        controls.maxDistance = 140;
-        controls.maxPolarAngle = Math.PI / 2 - 0.02;
-        controls.target.set(0, 10, 0);
-        controls.update();
-
-        // Studio Lighting
-        const hemiLight = new THREE.HemisphereLight('#fff5e6', '#2b241d', 0.65);
-        scene.add(hemiLight);
-
-        const keyLight = new THREE.DirectionalLight('#fff2de', 1.15);
-        keyLight.position.set(35, 55, 30);
-        keyLight.castShadow = true;
-        keyLight.shadow.mapSize.width = 2048;
-        keyLight.shadow.mapSize.height = 2048;
-        keyLight.shadow.camera.near = 10;
-        keyLight.shadow.camera.far = 150;
-        const d = 45;
-        keyLight.shadow.camera.left = -d;
-        keyLight.shadow.camera.right = d;
-        keyLight.shadow.camera.top = d;
-        keyLight.shadow.camera.bottom = -d;
-        keyLight.shadow.bias = -0.0005;
-        scene.add(keyLight);
-
-        const fillLight = new THREE.DirectionalLight('#c4d7f2', 0.4);
-        fillLight.position.set(-35, 25, -25);
-        scene.add(fillLight);
-
-        // Floor & Real-cm Grid (each square = 5x5 cm)
-        const floorGeo = new THREE.PlaneGeometry(240, 240);
-        const floorMat = new THREE.ShadowMaterial({ opacity: 0.38 });
-        const floorMesh = new THREE.Mesh(floorGeo, floorMat);
-        floorMesh.rotation.x = -Math.PI / 2;
-        floorMesh.receiveShadow = true;
-        scene.add(floorMesh);
-
-        // 120cm x 120cm grid with 24 divisions => 5cm per cell
-        const gridHelper = new THREE.GridHelper(120, 24, '#44403c', '#26221f');
-        gridHelper.position.y = 0.01;
-        scene.add(gridHelper);
-
-        // --- 7. Create 3D Pyramid Group & Pieces ---
-        const pyramidGroup = new THREE.Group();
-        scene.add(pyramidGroup);
-
-        const pieceObjects = [];
-
-        PIECES_DATA.forEach((data, index) => {
-            const geom = buildPieceGeometry(data.faces);
-            const woodTex = createWoodTexture(data.woodTone);
-
-            const woodMat = new THREE.MeshStandardMaterial({
-                map: woodTex,
-                roughness: 0.62,
-                metalness: 0.04,
-                polygonOffset: true,
-                polygonOffsetFactor: 1,
-                polygonOffsetUnits: 1
-            });
-
-            const colorMat = new THREE.MeshStandardMaterial({
-                color: new THREE.Color(data.architectColor),
-                roughness: 0.48,
-                metalness: 0.06,
-                polygonOffset: true,
-                polygonOffsetFactor: 1,
-                polygonOffsetUnits: 1
-            });
-
-            const mesh = new THREE.Mesh(geom, woodMat);
-            mesh.castShadow = true;
-            mesh.receiveShadow = true;
-            mesh.userData = { pieceIndex: index };
-
-            // Crisp dark-wood edge lines (panel joints)
-            const edgesGeo = new THREE.EdgesGeometry(geom, 15);
-            const edgesMat = new THREE.LineBasicMaterial({ color: '#291c11', transparent: true, opacity: 0.88 });
-            const edgeLines = new THREE.LineSegments(edgesGeo, edgesMat);
-            mesh.add(edgeLines);
-
-            // Ghost wireframe for future pieces in Step Mode
-            const ghostMat = new THREE.LineBasicMaterial({ color: '#f59e0b', transparent: true, opacity: 0.18 });
-            const ghostLines = new THREE.LineSegments(edgesGeo, ghostMat);
-            ghostLines.visible = false;
-
-            const wrapper = new THREE.Group();
-            wrapper.add(mesh);
-            wrapper.add(ghostLines);
-            pyramidGroup.add(wrapper);
-
-            pieceObjects.push({
-                data,
-                wrapper,
-                mesh,
-                edgeLines,
-                ghostLines,
-                woodMat,
-                colorMat
-            });
-        });
-
-        // Outer Ghost Shell (X-Ray Silhouette)
-        const outerFaces = [
-            [V.A, V.B, V.C],
-            [V.A, V.B, V.D],
-            [V.B, V.C, V.D],
-            [V.C, V.A, V.D]
-        ];
-        const outerGeom = buildPieceGeometry(outerFaces);
-        const outerShellMesh = new THREE.Mesh(
-            outerGeom,
-            new THREE.MeshPhysicalMaterial({
-                color: '#f59e0b',
-                transparent: true,
-                opacity: 0.08,
-                roughness: 0.2,
-                side: THREE.DoubleSide,
-                depthWrite: false
-            })
-        );
-        const outerShellEdges = new THREE.LineSegments(
-            new THREE.EdgesGeometry(outerGeom, 1),
-            new THREE.LineBasicMaterial({ color: '#f59e0b', transparent: true, opacity: 0.55 })
-        );
-        const ghostShellGroup = new THREE.Group();
-        ghostShellGroup.add(outerShellMesh);
-        ghostShellGroup.add(outerShellEdges);
-        ghostShellGroup.visible = false;
-        pyramidGroup.add(ghostShellGroup);
-
-        // --- 8. Scale & Transform Updates ---
-        function updatePyramidScale() {
-            // Normalized geometry has L = 2; scale by L / 2 so 1 Three.js unit = 1 cm
-            const scale = state.edgeLengthCm / 2;
-            pyramidGroup.scale.set(scale, scale, scale);
-            controls.target.set(0, (state.edgeLengthCm * Math.sqrt(2 / 3)) * 0.36, 0);
-        }
-
-        function updatePieceVisuals() {
-            pieceObjects.forEach((obj, idx) => {
-                const isSelected = idx === state.selectedPieceIndex;
-                const mat = state.materialMode === 'wood' ? obj.woodMat : obj.colorMat;
-                obj.mesh.material = mat;
-
-                // Highlight selected piece with subtle warm emissive glow
-                if (isSelected) {
-                    mat.emissive = new THREE.Color('#d97706');
-                    mat.emissiveIntensity = 0.16;
-                    obj.edgeLines.material.color.set('#fbbf24');
-                } else {
-                    mat.emissive = new THREE.Color('#000000');
-                    mat.emissiveIntensity = 0;
-                    obj.edgeLines.material.color.set('#291c11');
-                }
-
-                // Isolation & Step Mode visibility
-                if (state.isolateSelected) {
-                    obj.mesh.visible = isSelected;
-                    obj.ghostLines.visible = !isSelected;
-                    obj.wrapper.position.set(0, 0, 0);
-                } else if (state.stepMode) {
-                    const stepNum = idx + 1;
-                    if (stepNum < state.currentStep) {
-                        obj.mesh.visible = true;
-                        obj.ghostLines.visible = false;
-                        obj.wrapper.position.set(0, 0, 0);
-                    } else if (stepNum === state.currentStep) {
-                        obj.mesh.visible = true;
-                        obj.ghostLines.visible = false;
-                        // Smooth ease-out slide into place
-                        const t = 1 - Math.pow(1 - state.stepProgress, 3);
-                        const dist = (1 - t) * 1.15;
-                        obj.wrapper.position.copy(obj.data.explodeDir).multiplyScalar(dist);
-                    } else {
-                        obj.mesh.visible = false;
-                        obj.ghostLines.visible = true;
-                        obj.wrapper.position.set(0, 0, 0);
-                    }
-                } else {
-                    obj.mesh.visible = true;
-                    obj.ghostLines.visible = false;
-                    const dist = state.explodeFactor * 0.95;
-                    obj.wrapper.position.copy(obj.data.explodeDir).multiplyScalar(dist);
-                }
-            });
-
-            ghostShellGroup.visible = state.ghostShell;
-        }
-
-        // --- 9. Raycasting (Click 3D Piece to Select) ---
-        const raycaster = new THREE.Raycaster();
-        const pointer = new THREE.Vector2();
-        let pointerDownPos = { x: 0, y: 0 };
-
-        renderer.domElement.addEventListener('pointerdown', (e) => {
-            pointerDownPos = { x: e.clientX, y: e.clientY };
-        });
-
-        renderer.domElement.addEventListener('pointerup', (e) => {
-            const dx = e.clientX - pointerDownPos.x;
-            const dy = e.clientY - pointerDownPos.y;
-            if (Math.hypot(dx, dy) > 6) return; // Was a drag, not a click
-
-            const rect = renderer.domElement.getBoundingClientRect();
-            pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-            pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-
-            raycaster.setFromCamera(pointer, camera);
-            const visibleMeshes = pieceObjects.filter(o => o.mesh.visible).map(o => o.mesh);
-            const hits = raycaster.intersectObjects(visibleMeshes, false);
-
-            if (hits.length > 0) {
-                const idx = hits[0].object.userData.pieceIndex;
-                selectPiece(idx);
-            }
-        });
-
-        // --- 10. Real-World Woodworking Calculations & UI Updates ---
-        function formatCm(val) {
-            return val.toFixed(1).replace(/\.0$/, '');
-        }
-
-        function updateGlobalMetrics() {
-            const L = state.edgeLengthCm;
-            const height = L * Math.sqrt(2 / 3);
-            const baseArea = (SQRT3 / 4) * L * L;
-            // Regular tetrahedron total volume in cm^3: L^3 / (6 * sqrt(2))
-            const totalVol = Math.pow(L, 3) / (6 * SQRT2);
-            // Rough realistic weight: birch plywood shell (~0.7cm thick) + ~45% sand/glue filler (~1.35 g/cm^3 effective)
-            const estWeightKg = (totalVol * 0.65) / 1000;
-
-            document.getElementById('size-value').textContent = `${L} ס"מ`;
-            document.getElementById('metric-height').textContent = `${height.toFixed(1)} ס"מ`;
-            document.getElementById('metric-area').textContent = `${Math.round(baseArea)} סמ"ר`;
-            document.getElementById('metric-weight').textContent = `${estWeightKg.toFixed(1)} ק"ג`;
-        }
-
-        function renderPiecesList() {
-            const listEl = document.getElementById('pieces-list');
-            listEl.innerHTML = '';
-
-            PIECES_DATA.forEach((p, idx) => {
-                const isSelected = idx === state.selectedPieceIndex;
-                const swatchColor = state.materialMode === 'wood' ? p.woodTone.base : p.architectColor;
-
-                const btn = document.createElement('button');
-                btn.className = `flex items-center gap-2.5 p-2.5 rounded-xl border text-right transition ${
-                    isSelected
-                        ? 'bg-amber-500/15 border-amber-500/60 text-stone-100 shadow-sm'
-                        : 'bg-stone-900/60 border-stone-800 text-stone-300 hover:bg-stone-800/80 hover:border-stone-700'
-                }`;
-                btn.innerHTML = `
-                    <span class="w-3.5 h-3.5 rounded-md shrink-0 border border-black/30" style="background:${swatchColor}"></span>
-                    <div class="min-w-0 flex-1">
-                        <div class="text-xs font-bold truncate">${p.id}. ${p.shortName}</div>
-                        <div class="text-[10px] text-stone-400">${p.panels.reduce((a, b) => a + b.count, 0)} פאות עץ</div>
-                    </div>
-                `;
-                btn.addEventListener('click', () => selectPiece(idx));
-                listEl.appendChild(btn);
-            });
-        }
-
-        function buildCuttingSVG(piece, L) {
-            const halfL = L / 2;
-            const hyp = (L * SQRT2) / 2;
-            const hasIso = piece.panels.some(p => p.kind === 'iso');
-
-            // SVG coordinate layout
-            const eqLabel = `${formatCm(halfL)} ס"מ`;
-            const hypLabel = `${formatCm(hyp)} ס"מ`;
-
-            if (!hasIso) {
-                // Only equilateral triangle
-                return `
-                    <svg viewBox="0 0 220 115" class="w-full max-w-[230px] h-auto">
-                        <polygon points="110,14 54,96 166,96" fill="rgba(245,158,11,0.14)" stroke="#f59e0b" stroke-width="2" stroke-linejoin="round"/>
-                        <text x="110" y="111" fill="#e7e5e4" font-size="11" font-weight="600" text-anchor="middle">${eqLabel}</text>
-                        <text x="66" y="52" fill="#d6d3d1" font-size="10" text-anchor="end">${eqLabel}</text>
-                        <text x="154" y="52" fill="#d6d3d1" font-size="10" text-anchor="start">${eqLabel}</text>
-                        <text x="110" y="68" fill="#fbbf24" font-size="11" font-weight="700" text-anchor="middle">×4</text>
-                    </svg>
-                `;
-            }
-
-            const eqCount = piece.panels.find(p => p.kind === 'eq').count;
-            const isoCount = piece.panels.find(p => p.kind === 'iso').count;
-
-            return `
-                <svg viewBox="0 0 320 118" class="w-full h-auto">
-                    <!-- Equilateral Triangle -->
-                    <g transform="translate(8, 0)">
-                        <polygon points="68,16 20,94 116,94" fill="rgba(245,158,11,0.14)" stroke="#f59e0b" stroke-width="2" stroke-linejoin="round"/>
-                        <text x="68" y="110" fill="#e7e5e4" font-size="10.5" font-weight="600" text-anchor="middle">${eqLabel}</text>
-                        <text x="34" y="54" fill="#a8a29e" font-size="9.5" text-anchor="end">${eqLabel}</text>
-                        <text x="68" y="68" fill="#fbbf24" font-size="11" font-weight="700" text-anchor="middle">×${eqCount}</text>
-                    </g>
-                    <!-- Right-Angled Isosceles Triangle -->
-                    <g transform="translate(162, 0)">
-                        <polygon points="24,18 24,94 100,94" fill="rgba(96,165,250,0.14)" stroke="#60a5fa" stroke-width="2" stroke-linejoin="round"/>
-                        <!-- 90 deg marker -->
-                        <polyline points="24,82 36,82 36,94" fill="none" stroke="#60a5fa" stroke-width="1.2"/>
-                        <text x="62" y="110" fill="#e7e5e4" font-size="10.5" font-weight="600" text-anchor="middle">${eqLabel}</text>
-                        <text x="18" y="60" fill="#a8a29e" font-size="9.5" text-anchor="end">${eqLabel}</text>
-                        <text x="74" y="50" fill="#93c5fd" font-size="10.5" font-weight="600" text-anchor="start">${hypLabel}</text>
-                        <text x="46" y="76" fill="#93c5fd" font-size="11" font-weight="700" text-anchor="middle">×${isoCount}</text>
-                    </g>
-                </svg>
-            `;
-        }
-
-        function updateDetailCard() {
-            const p = PIECES_DATA[state.selectedPieceIndex];
-            const L = state.edgeLengthCm;
-            const halfL = L / 2;
-            const hyp = (L * SQRT2) / 2;
-
-            document.getElementById('detail-badge').textContent = `חלק ${p.id} מתוך 6`;
-            document.getElementById('detail-name').textContent = p.name;
-            document.getElementById('detail-role').textContent = p.role;
-            document.getElementById('detail-swatch').style.background =
-                state.materialMode === 'wood' ? p.woodTone.base : p.architectColor;
-
-            // Panels list
-            const panelsEl = document.getElementById('detail-panels');
-            panelsEl.innerHTML = p.panels.map(panel => {
-                const dims = panel.kind === 'eq'
-                    ? `${formatCm(halfL)} × ${formatCm(halfL)} × ${formatCm(halfL)} ס"מ`
-                    : `${formatCm(halfL)} × ${formatCm(halfL)} × ${formatCm(hyp)} ס"מ`;
-                const badgeColor = panel.kind === 'eq' ? 'text-amber-400 bg-amber-500/10' : 'text-blue-300 bg-blue-500/10';
-                return `
-                    <div class="flex items-center justify-between bg-stone-950/70 px-3 py-2 rounded-xl border border-stone-800/70">
-                        <div>
-                            <span class="font-bold text-stone-100">${panel.count} יח'</span>
-                            <span class="text-stone-400 mr-1">${panel.label}</span>
-                        </div>
-                        <span class="font-mono text-[11px] font-semibold px-2 py-0.5 rounded-md ${badgeColor}" dir="ltr">${dims}</span>
-                    </div>
-                `;
-            }).join('');
-
-            // Cutting SVG
-            document.getElementById('detail-svg-container').innerHTML = buildCuttingSVG(p, L);
-
-            // Angles
-            document.getElementById('detail-angles').innerHTML = p.angles
-                .map(a => `<div class="leading-snug">• ${a}</div>`)
-                .join('');
-
-            // Internal hollow volume & recommended filler weight
-            const totalVol = Math.pow(L, 3) / (6 * SQRT2);
-            const pieceOuterVol = totalVol * p.volumeFraction;
-            // Account for ~7mm birch plywood wall thickness (~68% usable hollow core)
-            const hollowVol = Math.round(pieceOuterVol * 0.68);
-            // Recommended filler: ~45% of hollow volume with sand+PVA (~1.6 g/cm^3)
-            const fillerGrams = Math.round(hollowVol * 0.45 * 1.6);
-
-            document.getElementById('detail-volume').innerHTML = `
-                <div>נפח פנימי: <span class="font-bold text-stone-100">~${hollowVol} סמ"ק</span></div>
-                <div>מילוי מומלץ: <span class="font-bold text-amber-400">~${fillerGrams} גרם</span></div>
-                <div class="text-[10px] text-stone-500 mt-0.5">(חול יבש + דבק PVA במרכז)</div>
-            `;
-        }
-
-        function selectPiece(idx) {
-            state.selectedPieceIndex = idx;
-            renderPiecesList();
-            updateDetailCard();
-            updatePieceVisuals();
-        }
-
-        // --- 11. UI Event Listeners ---
-        const sizeSlider = document.getElementById('size-slider');
-        sizeSlider.addEventListener('input', (e) => {
-            state.edgeLengthCm = parseInt(e.target.value, 10);
-            updatePyramidScale();
-            updateGlobalMetrics();
-            updateDetailCard();
-        });
-
-        const explodeSlider = document.getElementById('explode-slider');
-        explodeSlider.addEventListener('input', (e) => {
-            const val = parseInt(e.target.value, 10);
-            state.explodeFactor = val / 100;
-            state.stepMode = false;
-            state.isPlaying = false;
-            updatePlayButtonUI();
-            document.getElementById('explode-val').textContent = `${val}%`;
-            document.getElementById('step-label').textContent = 'מצב חופשי';
-            updatePieceVisuals();
-        });
-
-        // Material Mode Toggle
-        const btnWood = document.getElementById('mode-wood');
-        const btnColor = document.getElementById('mode-color');
-        function setMaterialMode(mode) {
-            state.materialMode = mode;
-            if (mode === 'wood') {
-                btnWood.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-600 text-white transition';
-                btnColor.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-stone-300 hover:text-white transition';
-            } else {
-                btnColor.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-600 text-white transition';
-                btnWood.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-stone-300 hover:text-white transition';
-            }
-            renderPiecesList();
-            updateDetailCard();
-            updatePieceVisuals();
-        }
-        btnWood.addEventListener('click', () => setMaterialMode('wood'));
-        btnColor.addEventListener('click', () => setMaterialMode('color'));
-
-        // Ghost Shell Toggle
-        document.getElementById('btn-ghost').addEventListener('click', () => {
-            state.ghostShell = !state.ghostShell;
-            const dot = document.getElementById('ghost-indicator');
-            dot.className = state.ghostShell
-                ? 'w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_6px_#f59e0b]'
-                : 'w-2 h-2 rounded-full bg-stone-500';
-            updatePieceVisuals();
-        });
-
-        // Isolate Toggle
-        document.getElementById('btn-isolate').addEventListener('click', () => {
-            state.isolateSelected = !state.isolateSelected;
-            const dot = document.getElementById('isolate-dot');
-            dot.className = state.isolateSelected
-                ? 'w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_6px_#f59e0b]'
-                : 'w-2 h-2 rounded-full bg-stone-500';
-            updatePieceVisuals();
-        });
-
-        // Reset Camera
-        document.getElementById('btn-reset-cam').addEventListener('click', () => {
-            camera.position.copy(defaultCamPos);
-            controls.target.set(0, (state.edgeLengthCm * Math.sqrt(2 / 3)) * 0.36, 0);
-            controls.update();
-        });
-
-        // Step-by-Step Assembly Controls
-        function enterStep(stepNum) {
-            state.stepMode = true;
-            state.isolateSelected = false;
-            document.getElementById('isolate-dot').className = 'w-2 h-2 rounded-full bg-stone-500';
-            state.currentStep = Math.max(1, Math.min(6, stepNum));
-            state.stepProgress = 0;
-            explodeSlider.value = 0;
-            document.getElementById('explode-val').textContent = '0%';
-            document.getElementById('step-label').textContent = `שלב ${state.currentStep} מתוך 6`;
-            selectPiece(state.currentStep - 1);
-        }
-
-        function updatePlayButtonUI() {
-            const iconPlay = document.getElementById('icon-play');
-            const iconPause = document.getElementById('icon-pause');
-            const playText = document.getElementById('play-text');
-            if (state.isPlaying) {
-                iconPlay.classList.add('hidden');
-                iconPause.classList.remove('hidden');
-                playText.textContent = 'השהה';
-            } else {
-                iconPlay.classList.remove('hidden');
-                iconPause.classList.add('hidden');
-                playText.textContent = 'הרכב';
-            }
-        }
-
-        document.getElementById('btn-step-play').addEventListener('click', () => {
-            if (!state.isPlaying) {
-                state.isPlaying = true;
-                if (!state.stepMode || state.currentStep >= 6) {
-                    enterStep(1);
-                }
-            } else {
-                state.isPlaying = false;
-            }
-            updatePlayButtonUI();
-        });
-
-        document.getElementById('btn-step-next').addEventListener('click', () => {
-            state.isPlaying = false;
-            updatePlayButtonUI();
-            if (!state.stepMode) enterStep(1);
-            else enterStep(state.currentStep < 6 ? state.currentStep + 1 : 1);
-        });
-
-        document.getElementById('btn-step-prev').addEventListener('click', () => {
-            state.isPlaying = false;
-            updatePlayButtonUI();
-            if (!state.stepMode) enterStep(6);
-            else enterStep(state.currentStep > 1 ? state.currentStep - 1 : 6);
-        });
-
-        // Responsive Resize
-        window.addEventListener('resize', () => {
-            if (!container.clientWidth || !container.clientHeight) return;
-            camera.aspect = container.clientWidth / container.clientHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(container.clientWidth, container.clientHeight);
-        });
-
-        // --- 12. Animation Loop ---
-        function animate(time) {
-            requestAnimationFrame(animate);
-            const dt = state.lastTime ? Math.min((time - state.lastTime) / 1000, 0.1) : 0.016;
-            state.lastTime = time;
-
-            if (state.stepMode && state.stepProgress < 1) {
-                state.stepProgress = Math.min(1, state.stepProgress + dt * 1.15);
-                updatePieceVisuals();
-            } else if (state.isPlaying && state.stepMode && state.stepProgress >= 1) {
-                // Brief pause before advancing to next step
-                state._pauseTimer = (state._pauseTimer || 0) + dt;
-                if (state._pauseTimer > 0.65) {
-                    state._pauseTimer = 0;
-                    if (state.currentStep < 6) {
-                        enterStep(state.currentStep + 1);
-                    } else {
-                        state.isPlaying = false;
-                        updatePlayButtonUI();
-                    }
-                }
-            }
-
-            controls.update();
-            renderer.render(scene, camera);
-        }
-
-        // Initialize on window load
-        window.onload = function () {
-            updatePyramidScale();
-            updateGlobalMetrics();
-            renderPiecesList();
-            updateDetailCard();
-            updatePieceVisuals();
-            requestAnimationFrame(animate);
-        };
-    </script>
+        <div class="field">
+          <div class="row"><label for="fill">כמה מהחלל ממלאים</label><span class="entry"><input type="number" id="fill" min="0" max="100" step="5"><i>%</i></span></div>
+        </div>
+        <div class="field">
+          <div class="row"><label for="density">צפיפות המילוי</label><span class="entry"><input type="number" id="density" min="0" max="3" step="0.01"><i>ג'/סמ"ק</i></span></div>
+        </div>
+        <div class="field">
+          <div class="row"><label for="wood">צפיפות העץ</label><span class="entry"><input type="number" id="wood" min="0.3" max="1.2" step="0.01"><i>ג'/סמ"ק</i></span></div>
+        </div>
+      </fieldset>
+      <button type="button" class="btn" id="reset">חזרה לברירת המחדל</button>
+    </form>
+  </details>
+
+  <main class="sheet">
+    <div class="head">
+      <h1 id="title"></h1>
+      <p class="muted" id="subtitle"></p>
+      <div class="notes" id="notes" aria-live="polite"></div>
+      <dl class="kpis" id="kpis"></dl>
+    </div>
+
+    <div class="work" id="work" role="tabpanel" aria-labelledby="tab-plan">
+      <div class="view" id="view">
+        <div class="over t">
+          <button class="btn" id="paint" aria-pressed="true">צבע לפי צורה</button>
+          <button class="btn" id="xray" aria-pressed="false">הצגת החלל הפנימי</button>
+          <button class="btn" id="only" aria-pressed="false">רק הצורה שנבחרה</button>
+          <button class="btn" id="home">איפוס מבט</button>
+        </div>
+        <div class="over b">
+          <label class="bar" id="explode-bar"><span>פירוק</span><input type="range" id="explode" min="0" max="100" value="35"></label>
+          <div class="bar" id="step-bar">
+            <button class="btn" id="prev">הקודם</button>
+            <button class="btn primary" id="play">הפעלה</button>
+            <button class="btn" id="next">הבא</button>
+            <span id="step-label" aria-live="polite"></span>
+          </div>
+        </div>
+      </div>
+      <aside class="side" id="side"></aside>
+    </div>
+
+    <div class="cut" id="cut" role="tabpanel" aria-labelledby="tab-cut"></div>
+    <div class="templates" id="templates"></div>
+  </main>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="geometry.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" integrity="sha384-wagZhIFgY4hD+7awjQjR4e2E294y6J2HSnd8eTNc15ZubTeQeVRZwhQJ+W6hnBsf" crossorigin="anonymous"></script>
+<script src="view3d.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
