@@ -5,7 +5,8 @@
 
   const COLORS = ['#1b6c80', '#b57b1c', '#2f70bb', '#5d8a4a', '#94577c'];
   const SAW_LIMIT = 45; // degrees; the usual limit of a circular or table saw
-  const DEFAULTS = { model: 6, edge: 36, thickness: 6, gap: 0.6, method: 'bevel', filler: 'sand', fill: 45, density: 1.6, wood: 0.68, sheet: 60 };
+  // Always square cuts: there is no bevel saw. The engine can still do 'bevel' if that changes.
+  const DEFAULTS = { model: 6, edge: 36, thickness: 6, gap: 0.6, method: 'square', filler: 'sand', fill: 45, density: 1.6, wood: 0.68, sheet: 60 };
   const LIMITS = { edge: [24, 60], thickness: [2, 18], gap: [0, 3], fill: [0, 100], density: [0, 3], wood: [0.3, 1.2], sheet: [30, 250] };
   const MODEL_TEXT = {
     5: 'התחלה קלה. תמניון אחד וארבע פינות',
@@ -68,7 +69,6 @@
   function clean(c) {
     const out = { ...DEFAULTS };
     if (Geo.MODELS.some((m) => m.id === +c.model)) out.model = +c.model;
-    if (c.method === 'square') out.method = 'square';
     if (Object.hasOwn(FILLERS, c.filler)) out.filler = c.filler;
     Object.entries(LIMITS).forEach(([k, [lo, hi]]) => {
       const v = parseFloat(c[k]);
@@ -98,20 +98,15 @@
 
   function fillForm() {
     document.querySelector(`[name=model][value="${cfg.model}"]`).checked = true;
-    document.querySelector(`[name=method][value="${cfg.method}"]`).checked = true;
     ['edge', 'thickness', 'gap', 'fill', 'density', 'wood', 'filler'].forEach((k) => { if (document.activeElement !== $(k) || k === 'filler') $(k).value = cfg[k]; });
     $('edge-range').value = cfg.edge;
     $('h-filler').textContent = FILLERS[cfg.filler][3];
-    $('h-method').textContent = cfg.method === 'bevel'
-      ? 'הקצוות נחתכים בהטיה והפלטות נסגרות לפינה חדה. המידות הן של הצד החיצוני.'
-      : 'מתאים ללייזר ולמסור רגיל. הפלטות נפגשות בקצה הפנימי, ואת החריץ בפינות סותמים במרק עץ ומשייפים.';
   }
   function change(patch) { cfg = clean({ ...cfg, ...patch }); render(); }
 
   $('form').addEventListener('input', (e) => {
     const t = e.target;
     if (t.name === 'model') { shape = 0; step = 0; stop(); change({ model: t.value }); view && view.home(); }
-    else if (t.name === 'method') change({ method: t.value });
     else if (t.id === 'edge-range') { $('edge').value = t.value; change({ edge: t.value }); }
     else if (t.id === 'filler') change({ filler: t.value, density: FILLERS[t.value][1], fill: FILLERS[t.value][2] });
     else if (t.type === 'number') {
@@ -132,18 +127,16 @@
   function renderHead() {
     const model = Geo.MODELS.find((m) => m.id === cfg.model), bad = plan.tooThick.length > 0;
     $('title').innerHTML = `פירמידה של ${num(cfg.edge, cfg.edge % 1 ? 1 : 0)} ס"מ, ${cfg.model} חלקים`;
-    $('subtitle').innerHTML = `${plan.shapes.length} צורות שונות, ${ways(model.ways)}. פלטה ${num(cfg.thickness, 1)} מ"מ, מרווח ${num(cfg.gap, 1)} מ"מ, חיתוך ${cfg.method === 'bevel' ? 'בגרונג' : 'ישר'}.`;
+    $('subtitle').innerHTML = `${plan.shapes.length} צורות שונות, ${ways(model.ways)}. פלטה ${num(cfg.thickness, 1)} מ"מ, מרווח ${num(cfg.gap, 1)} מ"מ, חיתוך ישר.`;
     const notes = [];
     if (bad) notes.push([`הפלטה עבה מדי לצורה ${plan.tooThick.join(', ')}: לא נשאר חלל פנימי. צריך פלטה דקה יותר או פירמידה גדולה יותר.`]);
     else {
-      const t = plan.totals, steep = plan.boards.filter((b) => b.edges.some((e) => e.tilt > SAW_LIMIT + 0.05));
-      if (cfg.method === 'bevel' && steep.length) notes.push([`חלק מהקצוות דורשים הטיה של עד ${deg(t.maxTilt, 1)}. רוב המסורים נעצרים ב-${deg(SAW_LIMIT)}, ולכן צריך ג'יג, או חיתוך ישר.`, 'מעבר לחיתוך ישר']);
+      const t = plan.totals;
       if (t.shortest < 40) notes.push([`הצלע הפנימית הקצרה ביותר היא ${mm(t.shortest)}. קשה להחזיק פלטה כזאת בבטחה ליד מסור.`]);
       if (cfg.gap < 0.2) notes.push(['כמעט בלי מרווח. גם סטייה קטנה בחיתוך או שכבת לכה ימנעו מהחלקים להיכנס.']);
       plan.shapes.forEach((s) => { const w = weightWarning(s.weight); if (w) notes.push([`צורה ${s.letter}: ${w}`]); });
     }
-    $('notes').innerHTML = notes.map(([t, b]) => `<div class="note"><span>${t}</span>${b ? `<button type="button" class="noprint" id="go-square">${b}</button>` : ''}</div>`).join('');
-    if ($('go-square')) $('go-square').onclick = () => change({ method: 'square' });
+    $('notes').innerHTML = notes.map(([t]) => `<div class="note"><span>${t}</span></div>`).join('');
     $('kpis').hidden = bad;
     if (bad) return;
     const t = plan.totals;
