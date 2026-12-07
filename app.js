@@ -76,7 +76,7 @@
     });
     return out;
   }
-  function savedTab() { const t = new URLSearchParams(location.hash.slice(1)).get('tab'); return ['plan', 'cut', 'build'].includes(t) ? t : 'plan'; }
+  function savedTab() { const t = new URLSearchParams(location.hash.slice(1)).get('tab'); return ['plan', 'cut', 'guide', 'build', 'activities', 'concept'].includes(t) ? t : 'plan'; }
   function load() { return clean(Object.fromEntries(new URLSearchParams(location.hash.slice(1)))); }
   function save() { history.replaceState(null, '', '#' + new URLSearchParams({ ...cfg, tab })); }
 
@@ -210,6 +210,8 @@
     $('step-label').textContent = `חלק ${step + 1} מתוך ${order.length}`;
     $('prev').disabled = step === 0; $('next').disabled = step === order.length - 1;
   }
+
+  function drawGuide() { window.renderGuide($('guide'), plan, order, cfg, { num, weight, volume, chip, restsOn, go }); }
 
   // ---------- Assembly playback ----------
   const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -364,15 +366,21 @@
     if (was !== name) stop();
     tab = name; save();
     document.querySelectorAll('[data-tab]').forEach((b) => { const on = b.dataset.tab === tab; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
-    $('work').hidden = tab === 'cut'; $('cut').hidden = tab !== 'cut';
+    document.body.dataset.tab = tab;
+    $('work').hidden = tab !== 'plan' && tab !== 'build';
+    ['cut', 'guide', 'activities', 'concept'].forEach((k) => { $(k).hidden = tab !== k; });
+    document.querySelector('.head').hidden = ['guide', 'activities', 'concept'].includes(tab);
+    $('settings').hidden = tab === 'concept' || tab === 'activities';
     $('work').setAttribute('aria-labelledby', 'tab-' + (tab === 'build' ? 'build' : 'plan'));
     $('explode-bar').hidden = tab !== 'plan'; $('step-bar').hidden = tab !== 'build';
     if ($('only')) $('only').hidden = tab !== 'plan';
     if (tab === 'plan') renderShapes();
+    if (tab === 'guide') drawGuide();
     if (tab === 'build') { if (was !== 'build') step = order.length - 1; renderSteps(); }
     document.querySelector('.sheet').scrollTop = 0;
+    if (innerWidth <= 900 && was !== name) scrollTo(0, 0);
     paint();
-    if (view && tab !== 'cut') { view.resize(); if (was !== name) view.home(); }
+    if (view && !$('work').hidden) { view.resize(); if (was !== name) view.home(); }
   }
   document.querySelectorAll('[data-tab]').forEach((b) => {
     b.onclick = () => go(b.dataset.tab);
@@ -390,22 +398,33 @@
     try { await navigator.clipboard.writeText(location.href); toast('הקישור הועתק, כולל כל ההגדרות'); }
     catch (e) { toast('ההעתקה נחסמה. אפשר להעתיק את הכתובת משורת הדפדפן'); }
   };
-  // The sheet prints the cutting plan whichever tab is open.
+  // The guide and the concept print themselves; every other tab prints the cutting plan.
   let hidden = null;
-  addEventListener('beforeprint', () => { hidden = $('cut').hidden; $('cut').hidden = false; });
+  addEventListener('beforeprint', () => { hidden = $('cut').hidden; if (!['guide', 'activities', 'concept'].includes(tab)) $('cut').hidden = false; });
   addEventListener('afterprint', () => { $('cut').hidden = hidden; });
   $('print').onclick = () => window.print();
   addEventListener('hashchange', () => { cfg = load(); tab = savedTab(); render(); go(tab); });
 
   function render() {
     compute(); fillForm(); save(); renderHead(); renderCut();
-    if (tab === 'plan') renderShapes(); else if (tab === 'build') renderSteps();
+    if (tab === 'plan') renderShapes(); else if (tab === 'build') renderSteps(); else if (tab === 'guide') drawGuide();
     if (view) { view.setPlan({ ...plan, pieces: plan.pieces }, COLORS); paint(); }
   }
+  document.querySelectorAll('[data-model]').forEach((b) => { b.onclick = () => { shape = 0; step = 0; change({ model: b.dataset.model }); go('plan'); }; });
+
+  // Greets once per visit; the logo brings it back.
+  const hello = $('hello');
+  const greeted = () => { try { return sessionStorage.getItem('hello'); } catch (e) { return null; } };
+  $('brand').onclick = () => hello.showModal();
+  hello.addEventListener('close', () => { try { sessionStorage.setItem('hello', '1'); } catch (e) { /* private window */ } });
+  hello.querySelectorAll('[data-open]').forEach((b) => { b.onclick = () => { hello.close(); go(b.dataset.open); }; });
+  hello.addEventListener('click', (e) => { if (e.target === hello) hello.close(); });
+
   if (innerWidth <= 900) $('settings').open = false;
   addEventListener('resize', () => { if (innerWidth > 900) $('settings').open = true; });
   render();
   if (tab === 'build') step = order.length - 1;
   go(tab);
   if (view) view.home();
+  if (!greeted()) hello.showModal();
 })();

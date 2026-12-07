@@ -126,3 +126,27 @@ test('sheet layout shows boards from outside, not mirrored (y grows down in SVG)
     G.sides(points).forEach((s, i) => near(s, b.sides[i], 1e-6, 'side'));
   });
 });
+
+for (const id of IDS) test(`model ${id}: every net is flat, connected and does not overlap`, () => {
+  const p = G.plan({ ...base, model: id, gap: 0.6 });
+  p.shapes.forEach((s) => ['outer', 'cavity'].forEach((skin) => {
+    const solid = p.pieces[s.pieces[0]][skin], tree = G.netTree(solid);
+    assert.equal(tree.length, solid.faces.length);
+    const lid = tree[tree.length - 1].face;
+    assert.ok(!tree.some((t) => t.parent === lid));
+    assert.equal(s.faceTypes.length, solid.faces.length);
+    G.unfold(solid, tree, () => 0).forEach((f) => f.points.forEach((q, i) => near(len(sub(q, solid.faces[f.face].points[i])), 0, 1e-6)));
+    const flat = G.unfold(solid, tree, () => 1), n = flat[0].normal, o = flat[0].points[0];
+    flat.forEach((f) => {
+      near(dot(f.normal, n), 1, 1e-6, 'same side up');
+      f.points.forEach((q) => near(dot(sub(q, o), n), 0, 1e-4, 'flat'));
+    });
+    const inside = (q, f) => f.points.every((a, i) => dot(G.vec.cross(sub(f.points[(i + 1) % f.points.length], a), sub(q, a)), n) > 1e-2);
+    flat.forEach((f) => {
+      const c = mean(f.points);
+      const probes = [c];
+      f.points.forEach((a, i) => { const b = f.points[(i + 1) % f.points.length]; for (const u of [0.01, 0.25, 0.5, 0.75]) for (const w of [0.02, 0.3, 0.6]) probes.push(a.map((x, k) => (x * (1 - u) + b[k] * u) * (1 - w) + c[k] * w)); });
+      flat.forEach((g) => { if (g !== f) probes.forEach((q) => assert.ok(!inside(q, g), `shape ${s.letter} net overlaps`)); });
+    });
+  }));
+});

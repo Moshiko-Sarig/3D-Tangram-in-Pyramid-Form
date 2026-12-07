@@ -13,14 +13,17 @@
 </head>
 <body>
 <header class="top">
-  <div class="brand">
+  <button class="brand" id="brand" title="הודעת הפתיחה">
     <svg viewBox="0 0 28 28" aria-hidden="true"><path fill="#1b6c80" d="M14 2 8 13h12z"/><path fill="#b57b1c" d="M7.500 14 1.500 25h12z"/><path fill="#2f70bb" d="M20.500 14l-6 11h12z"/></svg>
     טנגרם פירמידה
-  </div>
+  </button>
   <div class="tabs" role="tablist" aria-label="שלבי העבודה">
     <button role="tab" id="tab-plan" data-tab="plan" aria-controls="work">תכנון</button>
     <button role="tab" id="tab-cut" data-tab="cut" aria-controls="cut">חיתוך</button>
-    <button role="tab" id="tab-build" data-tab="build" aria-controls="work">הרכבה</button>
+    <button role="tab" id="tab-guide" data-tab="guide" aria-controls="guide">מדריך</button>
+    <button role="tab" id="tab-build" data-tab="build" aria-controls="work">הדמיה</button>
+    <button role="tab" id="tab-activities" data-tab="activities" aria-controls="activities">פעילויות</button>
+    <button role="tab" id="tab-concept" data-tab="concept" aria-controls="concept">קונספט</button>
   </div>
   <div class="actions">
     <button class="btn" id="share">העתקת קישור</button>
@@ -114,15 +117,69 @@
     </div>
 
     <div class="cut" id="cut" role="tabpanel" aria-labelledby="tab-cut"></div>
+    <div class="guide" id="guide" role="tabpanel" aria-labelledby="tab-guide" hidden></div>
+    <article class="concept" id="activities" role="tabpanel" aria-labelledby="tab-activities" hidden>
+      <h1>שש פעילויות עם הפירמידה</h1>
+      <p class="lead">רעיונות שמתחברים לסדנת ״מחוץ למסכים״. הזמנים הם הצעה, וכדאי לנסות כל פעילות פעם אחת עם חברים לפני שמביאים אותה ללקוח.</p>
+      <section class="activity"><h2>בונים בלי לראות</h2><p class="muted">מתאים ל: מקטע 1, סימולציית החמ״ל. 30 דק׳, 5–6 בשולחן, ערכה של 6 חלקים.</p>
+        <ol><li>1–2 אנשי ממשק רואים את ההדמיה במסך, עם הגב לשולחן. אנשי הליבה מחזיקים את החלקים ולא רואים מסך.</li><li>מעבירים הוראות בדיבור בלבד. מסירים מראש את האותיות מהחלקים, כדי שהצוות ימציא שמות משלו.</li><li>באמצע הזמן מכריזים ״רוטציה!״ ומחליפים תפקידים בלי חפיפה.</li></ol><p><strong>שאלה לתחקיר:</strong> מתי נוצרה לכם שפה משותפת, ומה קרה לה ברוטציה?</p>
+        <p class="noprint"><button class="btn" data-model="6">לתכנון ערכה של 6 חלקים</button></p></section>
+      <section class="activity"><h2>פירמידה אחת, שלושה צוותים</h2><p class="muted">מתאים ל: מקטע 2, אתגר האינטגרציה. 45 דק׳, 3 צוותים של 4–6, ערכה של 9 חלקים.</p>
+        <ol><li>כל צוות מקבל שלושה חלקים מתוך תשעה, ואף צוות לא רואה את החלקים של האחרים.</li><li>מתאמים בעזרת נציגים ושרטוטים בלבד. אסור לקרב חלקים של צוותים שונים.</li><li>ב-Code Freeze נפגשים בשולחן המרכזי, ויש 10 דקות להרכיב יחד.</li></ol><p><strong>שאלה לתחקיר:</strong> איזה מידע הייתם צריכים לבקש מהצוותים האחרים כבר בהתחלה?</p>
+        <p class="noprint"><button class="btn" data-model="9">לתכנון ערכה של 9 חלקים</button></p></section>
+      <section class="activity"><h2>ארבע דקות של שקט</h2><p class="muted">מתאים ל: פתיחה וחימום. 10 דק׳, 4–6 בשולחן, ערכה של 5 חלקים.</p>
+        <ol><li>כל משתתף מחזיק חלק אחד, ורק הוא רשאי לגעת בו. מי שנשאר בלי חלק הוא משקיף.</li><li>בדקות 1–3 מדברים, בדקות 4–7 שותקים, ומדקה 8 מדברים שוב.</li><li>המשקיפים רושמים מי הוביל בזמן השקט, ואיך.</li></ol><p><strong>שאלה לתחקיר:</strong> מי הוביל כשאי אפשר היה לדבר?</p>
+        <p class="noprint"><button class="btn" data-model="5">לתכנון ערכה של 5 חלקים</button></p></section>
+      <section class="activity"><h2>מצאתם פתרון? יש עוד שישה</h2><p class="muted">מתאים ל: במקום חידות החימום, או כאתגר המשך. 25 דק׳, זוגות או שלישיות, ערכה של 6 חלקים.</p>
+        <ol><li>מרכיבים את הפירמידה פעם אחת ומצלמים או משרטטים את הפתרון.</li><li>מפרקים ומחפשים סידור שונה באמת. סיבוב של כל הפירמידה או החלפה בין חלקים זהים לא נחשבים.</li><li>משווים בין השולחנות כמה סידורים נמצאו בחדר כולו. יש 7.</li></ol><p><strong>שאלה לתחקיר:</strong> כמה קשה היה לוותר על פתרון שכבר עבד?</p>
+        <p class="noprint"><button class="btn" data-model="6">לתכנון ערכה של 6 חלקים</button></p></section>
+      <section class="activity"><h2>המשמרת הבאה</h2><p class="muted">מתאים ל: תרגול של העברת מקל. 30 דק׳, לפחות שני שולחנות, ערכה של 8 חלקים.</p>
+        <ol><li>כל שולחן מתחיל לבנות. אחרי 8 דקות עוצרים, וכותבים פתק מסירה של עד 20 מילים.</li><li>הצוותים מחליפים שולחנות וממשיכים את העבודה של הקודמים, רק לפי הפתק.</li><li>בסוף הצוות המקורי חוזר, ושומע מה היה חסר בפתק.</li></ol><p><strong>שאלה לתחקיר:</strong> מה נראה לכם מובן מאליו, ולכן לא נכתב?</p>
+        <p class="noprint"><button class="btn" data-model="8">לתכנון ערכה של 8 חלקים</button></p></section>
+      <section class="activity"><h2>פירמידת ההסכמות</h2><p class="muted">מתאים ל: התחקיר המסכם. 20 דק׳, קבוצה של 5–15, ערכה של 5 חלקים.</p>
+        <ol><li>מתחלקים לחמישה, וכל קבוצה כותבת על מדבקה הסכמה אחת שמתחילה ב״מהיום, כשאנחנו...״ ומדביקה על חלק.</li><li>מרכיבים יחד. לפני שמניחים חלק, מקריאים אותו ומוודאים שכולם מסכימים.</li><li>מוציאים חלק אחד ושואלים מה קורה לצוות כשההסכמה הזאת נשברת.</li></ol><p><strong>שאלה לתחקיר:</strong> איזו הסכמה מחזיקה את כל השאר?</p>
+        <p class="noprint"><button class="btn" data-model="5">לתכנון ערכה של 5 חלקים</button></p></section>
+      <section><h2>מה להכין</h2><ul>
+        <li>ערכה אחת לכל שולחן. בפעילות של שלושה צוותים מספיקה ערכה אחת לכולם.</li>
+        <li>שקית אטומה לכל ערכה, טיימר, ומגש בסיס שמונע מהחלקים להחליק.</li>
+        <li>לא לשלוח למשתתפים קישור לאתר: המדריך וההדמיה מראים את הפתרון.</li>
+        <li>אם מתחילים מערכה אחת, כדאי לבחור 6 חלקים. היא מתאימה לשתי פעילויות, ויש לה 7 פתרונות.</li></ul></section>
+    </article>
+    <article class="concept" id="concept" role="tabpanel" aria-labelledby="tab-concept" hidden>
+      <header><img src="assets/concept-logo.jpg" alt="הלוגו של מחוץ למסכים" width="112">
+        <div><p>מחוץ למסכים, הצעת קונספט ארגונית</p><h1>תוכנית חצי-יום לפיתוח צוותים ותקשורת מערכתית</h1><p>סדנה יישומית בחלל סגור לארגוני הייטק (קטנים עד בינוניים)</p></div></header>
+      <p class="lead"><strong>תמצית היוזמה:</strong> מסמך זה מציג הצעה קונספטואלית לתוכנית פיתוח צוותים מרוכזת בת 4 שעות עבור ארגוני הייטק. הפורמט מחליף פעילות שטח פיזית באתגרי מערכות, פרוטוקולי תקשורת, סימולציות ניהול תקלה ובניית ממשקים שולחנית, תוך חיבור ישיר לשגרת העבודה של צוותי פיתוח, מוצר ותפעול.</p>
+
+      <section><h2>מבנה התוכנית, לוח זמנים ומכסות משתתפים (<span class="num">09:30–13:30</span>)</h2>
+      <p>התוכנית בנויה כקשת התפתחותית בת 4 שעות בחלל משרדי או אולם כנסים, ומשלבת התנסות מעשית עם עצירות עיבוד מובנות:</p>
+      <div class="scroll"><table><thead><tr><th>שעות ומשך</th><th>שלב ומהלך הפעילות</th><th>מכסות משתתפים</th><th>מטרה והתאמה להייטק</th></tr></thead><tbody>
+<tr><th scope="row"><span class="num">09:30–10:00</span><br>(30 דק׳)</th><td><strong>פתיחה, מתיחת גבולות וחימום קוגניטיבי</strong><br>הגדרת חוזה קבוצתי ויציאה מאזור הנוחות, לצד סבב מיקרו-חידות שולחני תחת מגבלת זמן ותקשורת.</td><td><strong>מינימום:</strong> 8 (2 צוותים של 4)<br><strong>מקסימום:</strong> 90 (עד 15 שולחנות)</td><td>איפוס היררכיה ויצירת פתיחות מהירה ללא משחקי מבוכה.</td></tr>
+<tr><th scope="row"><span class="num">10:00–11:00</span><br>(60 דק׳)</th><td><strong>מקטע 1: סימולציית חמ״ל ומידע א-סימטרי</strong><br>פיצול כל צוות ל״ממשק״ (1–2 מול טאבלט/מערכת) ול״ליבה״ (צוות שולחן עם חידות פיזיות ותרשימים) ללא שיתוף מסך, עם רוטציית תפקידים כפויה במחצית הזמן.</td><td><strong>מינימום:</strong> 10 (2 צוותים של 5)<br><strong>מקסימום:</strong> 80 (עד 13 צוותים של 6)</td><td>מדמה ניהול תקלה (Incident), רוטציית הובלה ותלות בין צוותים מבוזרים.</td></tr>
+<tr><th scope="row"><span class="num">11:00–11:25</span><br>(25 דק׳)</th><td><strong>תחקיר ביניים: Blameless Post-Mortem</strong><br>עיבוד מונחה (What? So What? Now What?) על פרוטוקולי התקשורת, הנחות סמויות וצווארי בקבוק שעלו בסימולציה.</td><td><strong>מינימום:</strong> 8<br><strong>מקסימום:</strong> 80 (מעל 35 איש: פיצול ל-2 מעגלים מקבילים)</td><td>תרגום התחקיר לשפה מוכרת מעולמות הפיתוח והמוצר.</td></tr>
+<tr><th scope="row"><span class="num">11:25–11:40</span><br>(15 דק׳)</th><td><strong>הפסקת קפה והתרעננות</strong></td><td>—</td><td>—</td></tr>
+<tr><th scope="row"><span class="num">11:40–12:45</span><br>(65 דק׳)</th><td><strong>מקטע 2: אתגר אינטגרציה וארכיטקטורה שולחנית</strong><br>כל צוות מתפקד כ״מיקרו-שירות״ ובונה מקטע מגשר או מסלול כדורים מחומרים קלים לפי מפרט ממשקים משותף, עד לחיבור ובדיקת עומס כוללת בסיום.</td><td><strong>מינימום:</strong> 12 (3 צוותים של 4)<br><strong>מקסימום:</strong> 84 (14 צוותים של 6)</td><td>המחשה מוחשית של תלות בין-צוותית ושגיאות אינטגרציה על השולחן.</td></tr>
+<tr><th scope="row"><span class="num">12:45–13:00</span><br>(15 דק׳)</th><td><strong>מקטע 3: ״מיקרו-סולו״ – רפלקציה שקטה</strong><br>10 דקות התבודדות שקטה בחלל החדר או במרפסת ללא טלפונים עם כרטיסיית מיקוד אישית, ולאחריהן 5 דקות שיתוף בזוגות.</td><td><strong>מינימום:</strong> 6<br><strong>מקסימום:</strong> 100 (תלוי במרחב הפיזור בחלל)</td><td>עצירה מבוקרת מרעש מתמיד של הודעות, משימות ומסכים.</td></tr>
+<tr><th scope="row"><span class="num">13:00–13:30</span><br>(30 דק׳)</th><td><strong>תחקיר אינטגרציה מסכם והסכמות עבודה</strong><br>חיבור ממצאי הבנייה והסולו למציאות היומיומית בחברה, ונעילת 2–3 הסכמות עבודה (Working Agreements) מדידות.</td><td><strong>מינימום:</strong> 8<br><strong>מקסימום:</strong> 80 (פיצול לפי מחלקות או צוותים מעל 35 איש)</td><td>הפיכת החוויה לשינוי תהליכי קונקרטי בשגרת העבודה.</td></tr>
+</tbody></table></div></section>
+    </article>
     <div class="templates" id="templates"></div>
   </main>
 </div>
+<dialog class="hello" id="hello" aria-labelledby="hello-title">
+  <svg viewBox="0 0 28 28" aria-hidden="true"><path fill="#1b6c80" d="M14 2 8 13h12z"/><path fill="#b57b1c" d="M7.500 14 1.500 25h12z"/><path fill="#2f70bb" d="M20.500 14l-6 11h12z"/></svg>
+  <h2 id="hello-title">שלום שקד ונוי!</h2>
+  <p class="welcome">ברוכות הבאות לסימולטור הטנגרם שלכן, שנוצר לפי שיגעון רגעי.</p>
+  <p>ביקשתן משולש מעץ. קיבלתן אתר, סימולטור בתלת-ממד ומדריך של איקאה.</p>
+  <p><strong>לכן שווה לצאת עם חנון מחשבים: במקום להגיד ״אני אוהב אותך״, הוא שולח קישור.</strong></p>
+  <div><button class="btn primary" data-open="plan" autofocus>יאללה, לסימולטור</button><button class="btn" data-open="guide">למדריך הבנייה</button><button class="btn" data-open="concept">להצעת הקונספט</button></div>
+</dialog>
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script src="geometry.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" integrity="sha384-wagZhIFgY4hD+7awjQjR4e2E294y6J2HSnd8eTNc15ZubTeQeVRZwhQJ+W6hnBsf" crossorigin="anonymous"></script>
 <script src="view3d.js"></script>
+<script src="guide.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

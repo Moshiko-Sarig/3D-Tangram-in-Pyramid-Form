@@ -348,6 +348,7 @@
     shapes.forEach((s) => {
       const { outer, cavity } = pieces[s.pieces[0]];
       s.boards = [];
+      s.faceTypes = []; // board number of every face, in face order
       boardsOf(outer, cavity).forEach((b) => {
         const keys = boardKeys(b, opts.method);
         let type = types.get(keys.own) || (opts.method === 'square' ? types.get(keys.mirror) : null);
@@ -360,6 +361,7 @@
           types.set(keys.own, type);
         }
         type.count += s.pieces.length;
+        s.faceTypes.push(type.number);
         const own = s.boards.find((x) => x.type === type);
         if (own) own.count += 1; else s.boards.push({ type, count: 1 });
       });
@@ -395,6 +397,43 @@
       shortest: Math.min(...result.boards.flatMap((b) => sides(b.inner))),
     };
     return result;
+  }
+
+  // ---------- Folding a piece from a flat net ----------
+
+  const turnAbout = (p, o, k, a) => { // Rodrigues: p around the line o + t*k
+    const v = sub(p, o), c = Math.cos(a), s = Math.sin(a);
+    return add(o, add(add(mul(v, c), mul(cross(k, v), s)), mul(k, dot(k, v) * (1 - c))));
+  };
+
+  // Which board hangs on which. The last one is the lid: nothing hangs on it.
+  function netTree(s) {
+    const shared = (a, b) => s.faces[a].points.filter((p) => s.faces[b].points.some((q) => len(sub(p, q)) < 1e-3));
+    const root = s.faces.reduce((m, f, i) => (f.area > s.faces[m].area + 1e-3 ? i : m), 0);
+    const tree = [{ face: root, parent: -1 }];
+    for (let i = 0; i < tree.length; i++)
+      s.faces.forEach((_, j) => {
+        if (tree.some((t) => t.face === j)) return;
+        const e = shared(tree[i].face, j);
+        if (e.length === 2) tree.push({ face: j, parent: tree[i].face, edge: e });
+      });
+    return tree;
+  }
+
+  // Faces in space when board i is opened by open(i): 0 = closed piece, 1 = flat with its parent.
+  function unfold(s, tree, open) {
+    const moves = {};
+    return tree.map(({ face, parent, edge }) => {
+      let own = (p) => p;
+      if (parent >= 0) {
+        const a = s.faces[face].normal, b = s.faces[parent].normal;
+        const k = unit(cross(a, b)), angle = Math.acos(Math.max(-1, Math.min(1, dot(a, b)))) * open(face);
+        own = (p) => moves[parent](turnAbout(p, edge[0], k, angle));
+      }
+      moves[face] = own;
+      const points = s.faces[face].points.map(own);
+      return { face, points, edge: edge && edge.map(own), normal: unit(cross(sub(points[1], points[0]), sub(points[2], points[1]))) };
+    });
   }
 
   // ---------- Laying boards on a sheet ----------
@@ -462,6 +501,6 @@
     return { placed, width: fits ? sheetWidth : width, height, fits };
   }
 
-  return { MODELS, plan, assemblyOrder, nest, solid, hullPlanes, latticePoint, sweepHits, edgeDirs, sides, corners2, area2,
+  return { MODELS, plan, assemblyOrder, nest, netTree, unfold, turnAbout, solid, hullPlanes, latticePoint, sweepHits, edgeDirs, sides, corners2, area2,
     vec: { add, sub, mul, dot, cross, len, unit, mean } };
 });
