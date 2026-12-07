@@ -269,7 +269,7 @@
       const x = m[0] + nx * 9 + Math.sign(nx) * lean, anchor = flat ? 'middle' : nx > 0 ? 'start' : 'end';
       const y = flat ? (ny > 0 ? m[1] + 18 : m[1] - (bevel ? 22 : 8)) : m[1] + ny * 9;
       const tilt = b.edges[i].tilt;
-      return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" font-size="14" font-weight="600" fill="#131816">${f(b.sides[i], 1)}</text>` +
+      return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" font-size="14" font-weight="600" fill="#131816">${f(b.sides[i], 1)}<tspan font-size="11" font-weight="400" dx="3">מ"מ</tspan></text>` +
         (bevel ? `<text x="${x.toFixed(1)}" y="${(y + 15).toFixed(1)}" text-anchor="${anchor}" font-size="12" fill="${tilt > SAW_LIMIT + 0.05 ? '#b3261e' : '#55605e'}">${f(tilt, 1)}°</text>` : '');
     }).join('');
     return `<svg viewBox="0 0 ${W} ${H}" direction="ltr" role="img" aria-label="פלטה מסוג ${b.number}: ${b.sides.map((s) => f(s, 1)).join(', ')} מילימטר">
@@ -291,6 +291,7 @@
       <p class="muted">${bevel ? `אורכים במ"מ, בצד החיצוני של הפלטה. מתחת לכל אורך: הטיית המסור מהאנך, כך ש-${deg(0)} הוא חיתוך ישר. הקו המקווקו הוא הצד הפנימי, הקטן יותר.` : `אורכים במ"מ. כל הקצוות נחתכים ישר, ב-${deg(90)} לפני הפלטה.`}</p></div></div>
       <div class="boards">${plan.boards.map((b) => `<article class="board"><header><h3>סוג ${b.number}, ${boardName(b)}</h3><b>${b.count === 1 ? 'יחידה אחת' : `${b.count} יחידות`}</b></header>${drawing(b)}
         <p>${usesText(b)}${b.mirrorOf ? `. <strong>תמונת מראה של סוג ${b.mirrorOf}</strong>, ואי אפשר להפוך אחת לשנייה` : ''}</p>
+        <p>בס"מ: <span class="num">${b.sides.map((x) => f(x / 10, 2)).join(' / ')}</span></p>
         <p class="small muted">זוויות הפינות: <span class="num">${b.corners.map((c) => f(c, 1) + '°').join(' / ')}</span></p></article>`).join('')}</div></section>
 
     <section class="keep"><div class="cut-head"><div><h2>פריסה על פלטה</h2>
