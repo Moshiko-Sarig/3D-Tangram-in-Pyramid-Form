@@ -6,12 +6,12 @@
   const COLORS = ['#1b6c80', '#b57b1c', '#2f70bb', '#5d8a4a', '#94577c'];
   const SAW_LIMIT = 45; // degrees; the usual limit of a circular or table saw
   // Always square cuts: there is no bevel saw. The engine can still do 'bevel' if that changes.
-  const DEFAULTS = { model: 6, edge: 36, thickness: 6, gap: 0.6, method: 'square', filler: 'sand', fill: 45, density: 1.6, wood: 0.68, sheet: 60 };
-  const LIMITS = { edge: [24, 60], thickness: [2, 18], gap: [0, 3], fill: [0, 100], density: [0, 3], wood: [0.3, 1.2], sheet: [30, 250] };
+  const DEFAULTS = { model: 6, edge: 36, thickness: 6, gap: 0.6, method: 'square', filler: 'sand', fill: 45, density: 1.6, wood: 0.68, putty: 1, sheet: 60 };
+  const LIMITS = { edge: [24, 60], thickness: [2, 18], gap: [0, 3], fill: [0, 100], density: [0, 3], wood: [0.3, 1.2], putty: [0, Infinity], sheet: [30, 250] };
   const MODEL_TEXT = {
     5: 'התחלה קלה. תמניון אחד וארבע פינות',
     6: 'החלוקה המקורית. שלוש צורות, זוג מכל אחת',
-    8: 'שתי צורות בלבד, באותו נפח',
+    8: 'שתי צורות בלבד, בנפח שווה לפני המרווח',
     9: 'ארבע צורות בגדלים שונים מאוד',
     15: 'הרבה חלקים קטנים. כל הפלטות משולשים שווי-צלעות',
   };
@@ -20,7 +20,7 @@
     sawdust: ['נסורת ודבק נגרים', 0.6, 100, 'יוצקים בשכבות דקות ומייבשים לפני שסוגרים את הפלטה האחרונה.'],
     xps: ['קלקר קשיח (XPS)', 0.035, 100, 'קל מאוד. חותכים לפי החלל הפנימי ומדביקים בדבק שמתאים לקלקר.'],
     pu: ['קצף פוליאוריטן', 0.04, 100, 'הקצף מתפשט ועלול לפתוח חיבורים. ממלאים מעט ומשאירים פתח יציאה.'],
-    none: ['בלי מילוי', 0, 0, 'החלק חלול. מתאים לפלטות של 6 מ"מ ומעלה.'],
+    none: ['בלי מילוי', 0, 0, 'החלל נשאר ריק. המשקל עדיין כולל את מרק הפינות.'],
   };
 
   // ---------- Text helpers ----------
@@ -64,16 +64,20 @@
   let cfg = load();
   let plan, order;
   let tab = savedTab(), shape = 0, step = 0, stepT = 1, playing = false, timer = null;
-  const look = { paint: true, xray: false, only: false, explode: 0.35 };
+  const look = { paint: true, xray: false, bare: false, only: false, explode: 0.35 };
 
   function clean(c) {
     const out = { ...DEFAULTS };
     if (Geo.MODELS.some((m) => m.id === +c.model)) out.model = +c.model;
-    if (Object.hasOwn(FILLERS, c.filler)) out.filler = c.filler;
+    if (Object.hasOwn(FILLERS, c.filler)) {
+      out.filler = c.filler;
+      [, out.density, out.fill] = FILLERS[c.filler];
+    }
     Object.entries(LIMITS).forEach(([k, [lo, hi]]) => {
       const v = parseFloat(c[k]);
       if (Number.isFinite(v)) out[k] = Math.min(hi, Math.max(lo, v));
     });
+    if (out.filler === 'none') out.fill = out.density = 0;
     return out;
   }
   function savedTab() { const t = new URLSearchParams(location.hash.slice(1)).get('tab'); return ['plan', 'cut', 'guide', 'build', 'activities', 'concept'].includes(t) ? t : 'plan'; }
@@ -83,7 +87,7 @@
   function compute() {
     plan = Geo.plan({
       model: cfg.model, edge: cfg.edge * 10, thickness: cfg.thickness, gap: cfg.gap, method: cfg.method,
-      woodDensity: cfg.wood, fillDensity: cfg.density, fill: cfg.fill / 100,
+      woodDensity: cfg.wood, puttyDensity: cfg.putty, fillDensity: cfg.density, fill: cfg.fill / 100,
     });
     plan.shapes.forEach((s) => { s.name = shapeName(s, plan); s.color = COLORS[s.index]; });
     order = Geo.assemblyOrder(plan.solids);
@@ -98,7 +102,8 @@
 
   function fillForm() {
     document.querySelector(`[name=model][value="${cfg.model}"]`).checked = true;
-    ['edge', 'thickness', 'gap', 'fill', 'density', 'wood', 'filler'].forEach((k) => { if (document.activeElement !== $(k) || k === 'filler') $(k).value = cfg[k]; });
+    ['edge', 'thickness', 'gap', 'fill', 'density', 'wood', 'putty', 'filler'].forEach((k) => { if (document.activeElement !== $(k) || k === 'filler') $(k).value = cfg[k]; });
+    $('fill').disabled = $('density').disabled = cfg.filler === 'none';
     $('edge-range').value = cfg.edge;
     $('h-filler').textContent = FILLERS[cfg.filler][3];
   }
@@ -126,10 +131,10 @@
   // ---------- Head ----------
   function renderHead() {
     const model = Geo.MODELS.find((m) => m.id === cfg.model), bad = plan.tooThick.length > 0;
-    $('title').innerHTML = `פירמידה של ${num(cfg.edge, cfg.edge % 1 ? 1 : 0)} ס"מ, ${cfg.model} חלקים`;
+    $('title').innerHTML = `פירמידה של ${cfg.model} חלקים · צלע נומינלית ${num(cfg.edge, cfg.edge % 1 ? 1 : 0)} ס"מ`;
     $('subtitle').innerHTML = `${plan.shapes.length} צורות שונות, ${ways(model.ways)}. פלטה ${num(cfg.thickness, 1)} מ"מ, מרווח ${num(cfg.gap, 1)} מ"מ, חיתוך ישר.`;
     const notes = [];
-    if (bad) notes.push([`הפלטה עבה מדי לצורה ${plan.tooThick.join(', ')}: לא נשאר חלל פנימי. צריך פלטה דקה יותר או פירמידה גדולה יותר.`]);
+    if (bad) notes.push([`הפלטה עבה מדי לצורה ${plan.tooThick.join(', ')}: החלל הפנימי קטן מדי (פחות מ־1 מ״מ³) או נעלם. צריך פלטה דקה יותר או פירמידה גדולה יותר.`]);
     else {
       const t = plan.totals;
       if (t.shortest < 40) notes.push([`הצלע הפנימית הקצרה ביותר היא ${mm(t.shortest)}. קשה להחזיק פלטה כזאת בבטחה ליד מסור.`]);
@@ -138,10 +143,12 @@
     }
     $('notes').innerHTML = notes.map(([t]) => `<div class="note"><span>${t}</span></div>`).join('');
     $('kpis').hidden = bad;
+    if ($('bare')) $('bare').disabled = bad;
     if (bad) return;
     const t = plan.totals;
+    $('subtitle').innerHTML += ` במודל הסגור צלע הבסיס היא ${mm(t.baseEdge)}. הגובה לפני הפחתת המרווח הוא ${mm(t.nominalHeight)}.`;
     $('kpis').innerHTML = [
-      ['גובה הפירמידה', f(t.height / 10, 1), 'ס"מ'],
+      ['גובה במודל הסגור', f(t.height, 1), 'מ״מ'],
       ['פלטות לחיתוך', f(t.boards, 0), `ב-${plan.boards.length} סוגים`],
       ['שטח עץ נטו', f(t.boardArea / 10000, 2), 'מ"ר'],
       ['חומר מילוי', f(t.fillWeight / 1000, 2), 'ק"ג'],
@@ -169,14 +176,15 @@
         <dt>זוויות בין הפלטות</dt><dd>${joints(s).map(([a, n]) => jointText(a, n)).join('<br>')}</dd>
         <dt>נפח החלל הפנימי</dt><dd>${volume(s.cavityVolume)}</dd>
         <dt>מילוי לחלק אחד</dt><dd>${weight(s.fillWeight)}</dd>
-        ${cfg.method === 'square' ? `<dt>מרק לפינות, לחלק</dt><dd>${volume(s.cornerVolume)}</dd>` : ''}
+        ${cfg.method === 'square' ? `<dt>מרק יבש לחלק</dt><dd>${volume(s.cornerVolume)} · ${weight(s.puttyWeight)}</dd>` : ''}
+        <dt>עץ לחלק</dt><dd>${weight(s.woodWeight)}</dd>
         <dt>משקל חלק אחד, הערכה</dt><dd>${weight(s.weight)}</dd>
       </dl><div><button class="btn" id="to-cut">לשרטוטי החיתוך</button></div>`);
     $('side').querySelectorAll('[data-shape]').forEach((b) => { b.onclick = () => { shape = +b.dataset.shape; renderShapes(); $('side').querySelector(`[data-shape="${shape}"]`).focus(); paint(); }; });
     if ($('to-cut')) $('to-cut').onclick = () => go('cut');
   }
 
-  // What a piece stands on when it goes in: the table, or pieces already there.
+  // Identify neighbours in the nominal tiling. A nonzero gap leaves the actual pieces apart.
   function restsOn(k) {
     const me = plan.solids[order[k].piece], under = new Set();
     let table = false;
@@ -190,21 +198,26 @@
         order.slice(0, k).forEach((o) => { if (plan.solids[o.piece].planes.every((pl) => dot(pl.n, probe) < pl.c)) under.add(plan.pieces[o.piece].label); });
       });
     });
-    if (table) return under.size ? `עומד על השולחן, צמוד ל-${[...under].join(', ')}` : 'עומד על השולחן';
-    return `נשען על ${[...under].join(', ')}`;
+    if (table) return under.size ? `בבסיס, ליד ${[...under].join(', ')}` : 'בבסיס';
+    return `מעל ${[...under].join(', ')}`;
+  }
+
+  function direction(o) {
+    const angle = Math.acos(Math.min(1, o.pull[1])) * 180 / Math.PI;
+    return angle < 0.01 ? 'אנכית מלמעלה' : `באלכסון, ${deg(angle, 1)} מהאנך`;
   }
 
   function renderSteps() {
-    $('side').innerHTML = `<h2>סדר הרכבה</h2><p class="small muted">כל חלק נכנס בתנועה ישרה אחת מלמעלה. זה סדר אחד שעובד, ואפשר למצוא אחרים.</p><ol class="steps">` + order.map((o, k) => {
+    $('side').innerHTML = `<h2>סדר הרכבה</h2><p class="small muted">כל חלק נע בקו ישר לפי הכיוון המצוין. ההדמיה מציגה מרווחים מתוכננים. היא אינה מדמה שקיעה, חיכוך או יציבות.</p><ol class="steps">` + order.map((o, k) => {
       const p = plan.pieces[o.piece], s = plan.shapes[p.shape];
-      return `<li><button data-step="${k}" class="${k > step ? 'later' : ''}" ${k === step ? 'aria-current="step"' : ''}>${chip(s, p.label)}<span>${s.name}<br><span class="small muted">${restsOn(k)}</span></span></button></li>`;
+      return `<li><button data-step="${k}" class="${k > step ? 'later' : ''}" ${k === step ? 'aria-current="step"' : ''}>${chip(s, p.label)}<span>${s.name}<br><span class="small muted">${restsOn(k)} · ${direction(o)}</span></span></button></li>`;
     }).join('') + '</ol>';
     $('side').querySelectorAll('[data-step]').forEach((b) => { b.onclick = () => { stop(); enter(+b.dataset.step); $('side').querySelector(`[data-step="${step}"]`).focus(); }; });
     $('step-label').textContent = `חלק ${step + 1} מתוך ${order.length}`;
     $('prev').disabled = step === 0; $('next').disabled = step === order.length - 1;
   }
 
-  function drawGuide() { window.renderGuide($('guide'), plan, order, cfg, { num, weight, volume, chip, restsOn, go }); }
+  function drawGuide() { window.renderGuide($('guide'), plan, order, cfg, { num, weight, volume, chip, restsOn, direction, go }); }
 
   // ---------- Assembly playback ----------
   const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -246,6 +259,12 @@
     return { cut: turn(b.cut), inner: turn(b.inner) };
   }
 
+  function cutHeight(b) {
+    // upright() places the longest edge horizontally, including the hypotenuse.
+    const [, y0, , y1] = bounds(upright(b).cut);
+    return y1 - y0;
+  }
+
   function drawing(b) {
     const { cut, inner } = upright(b), [x0, y0, x1, y1] = bounds(cut);
     const W = 330, H = 230, k = Math.min((W - 130) / (x1 - x0), (H - 84) / (y1 - y0));
@@ -277,7 +296,7 @@
 
   function renderCut() {
     const box = $('cut');
-    if (plan.tooThick.length) { box.innerHTML = '<p class="muted">אין מידות חיתוך כל עוד הפלטה עבה מדי.</p>'; $('templates').innerHTML = ''; return; }
+    if (plan.tooThick.length) { box.innerHTML = '<p class="muted">החלל הפנימי קטן מדי להפקת מידות חיתוך.</p>'; $('templates').innerHTML = ''; return; }
     const bevel = cfg.method === 'bevel', t = plan.totals, L = layout();
     box.innerHTML = `
     <section><div class="cut-head"><div><h2>פלטות לחיתוך</h2>
@@ -285,25 +304,27 @@
       <div class="boards">${plan.boards.map((b) => `<article class="board"><header><h3>סוג ${b.number}, ${boardName(b)}</h3><b>${b.count === 1 ? 'יחידה אחת' : `${b.count} יחידות`}</b></header>${drawing(b)}
         <p>${usesText(b)}${b.mirrorOf ? `. <strong>תמונת מראה של סוג ${b.mirrorOf}</strong>, ואי אפשר להפוך אחת לשנייה` : ''}</p>
         <p>בס"מ: <span class="num">${b.sides.map((x) => f(x / 10, 2)).join(' / ')}</span></p>
+        <p class="small muted">גובה לצלע הארוכה ${mm(cutHeight(b))}</p>
         <p class="small muted">זוויות הפינות: <span class="num">${b.corners.map((c) => f(c, 1) + '°').join(' / ')}</span></p></article>`).join('')}</div></section>
 
     <section class="keep"><div class="cut-head"><div><h2>פריסה על פלטה</h2>
-      <p class="muted">${L.fits ? `כל ${t.boards} הפלטות נכנסות ב-${num(cfg.sheet)} על ${num(Math.ceil(L.height / 10))} ס"מ, עם ${SPACING} מ"מ לפחות ביניהן.` : `הפלטה צרה מדי לחלק הגדול. צריך רוחב של ${num(Math.ceil(L.width / 10))} ס"מ לפחות.`}</p></div>
+      <p class="muted">${L.fits ? `כל ${t.boards} הפלטות נכנסות ב-${num(cfg.sheet)} על ${num(Math.ceil(L.height / 10))} ס"מ, עם ${SPACING} מ"מ לפחות ביניהן.` : `הפלטה צרה מדי. רוחב נדרש כולל שוליים הוא ${mm(Math.ceil(L.width * 10 - 1e-6) / 10)} לפחות.`}</p></div>
       <div class="entry noprint"><label for="sheet">רוחב הפלטה</label><input type="number" id="sheet" min="30" max="250" step="1" value="${cfg.sheet}"><i>ס"מ</i><button class="btn" id="svg" ${L.fits ? '' : 'disabled'}>הורדת קובץ SVG</button></div></div>
       <div class="layout"><svg viewBox="0 0 ${L.width} ${L.height}" direction="ltr" role="img" aria-label="פריסת הפלטות"><rect width="${L.width}" height="${L.height}" fill="#fff" stroke="#b9c3c2" stroke-width="2"/>
       ${L.placed.map((p) => { const c = p.points.reduce((s, q) => [s[0] + q[0] / p.points.length, s[1] + q[1] / p.points.length], [0, 0]); return `<path d="${pathOf(p.points)}" fill="#f0dfc1" stroke="#131816" stroke-width="1.5"/><text x="${c[0]}" y="${c[1] + 8}" font-size="24" text-anchor="middle" fill="#5c431d">${p.number}</text>`; }).join('')}</svg></div>
       <p class="help">הקובץ בקנה מידה 1:1 במ"מ. רוחב החיתוך של הלייזר או הלהב לא מפוצה בו.${bevel ? ' הקווים הם הצד החיצוני, ואת ההטיה עושים במסור.' : ''}</p></section>
 
-    <section><h2>חלקים, הדבקה ומילוי</h2><div class="scroll"><table><thead><tr><th>צורה</th><th class="n">כמות</th><th>פלטות לחלק</th><th>זוויות בין הפלטות</th><th class="n">חלל לחלק</th>${bevel ? '' : '<th class="n">מרק לחלק</th>'}<th class="n">מילוי לחלק</th><th class="n">משקל חלק</th></tr></thead><tbody>
-      ${plan.shapes.map((s) => `<tr><td>${s.letter}. ${s.name}</td><td class="n">${num(s.pieces.length)}</td><td>${s.boards.map((b) => boardsText(b.count, b.type.number)).join('<br>')}</td><td>${joints(s).map(([a, n]) => jointText(a, n)).join('<br>')}</td><td class="n">${volume(s.cavityVolume)}</td>${bevel ? '' : `<td class="n">${volume(s.cornerVolume)}</td>`}<td class="n">${weight(s.fillWeight)}</td><td class="n">${weight(s.weight)}</td></tr>`).join('')}
-      </tbody><tfoot><tr><td>סך הכול</td><td class="n">${num(cfg.model)}</td><td>${t.boards} פלטות</td><td></td><td class="n">${volume(t.cavity)}</td>${bevel ? '' : `<td class="n">${volume(t.corner)}</td>`}<td class="n">${weight(t.fillWeight)}</td><td class="n">${weight(t.weight)}</td></tr></tfoot></table></div>
-      <p class="help">מילוי: ${FILLERS[cfg.filler][0]}, <span class="num">${f(cfg.fill, 0)}%</span> מהחלל. המשקלים הם הערכה לפי הצפיפויות שבהגדרות, בלי לכה ודבק פלטות.</p></section>
+    <section><h2>חלקים, הדבקה ומילוי</h2><div class="scroll"><table><thead><tr><th>צורה</th><th class="n">כמות</th><th>פלטות לחלק</th><th>זוויות בין הפלטות</th><th class="n">חלל לחלק</th>${bevel ? '' : '<th class="n">מרק יבש לחלק</th>'}<th class="n">מילוי לחלק</th><th class="n">משקל חלק</th></tr></thead><tbody>
+      ${plan.shapes.map((s) => `<tr><td>${s.letter}. ${s.name}</td><td class="n">${num(s.pieces.length)}</td><td>${s.boards.map((b) => boardsText(b.count, b.type.number)).join('<br>')}</td><td>${joints(s).map(([a, n]) => jointText(a, n)).join('<br>')}</td><td class="n">${volume(s.cavityVolume)}</td>${bevel ? '' : `<td class="n">${volume(s.cornerVolume)} · ${weight(s.puttyWeight)}</td>`}<td class="n">${weight(s.fillWeight)}</td><td class="n">${weight(s.weight)}</td></tr>`).join('')}
+      </tbody><tfoot><tr><td>סך הכול</td><td class="n">${num(cfg.model)}</td><td>${t.boards} פלטות</td><td></td><td class="n">${volume(t.cavity)}</td>${bevel ? '' : `<td class="n">${volume(t.corner)} · ${weight(t.puttyWeight)}</td>`}<td class="n">${weight(t.fillWeight)}</td><td class="n">${weight(t.weight)}</td></tr></tfoot></table></div>
+      <p class="help">מילוי: ${FILLERS[cfg.filler][0]}, <span class="num">${f(cfg.fill, 0)}%</span> מהחלל. המשקל כולל ${weight(t.woodWeight)} עץ, ${weight(t.fillWeight)} מילוי יבש ו־${weight(t.puttyWeight)} מרק יבש לפי ${num(cfg.putty, 3)} גרם לסמ״ק. ההערכה מניחה השלמת פינות מלאה ואינה כוללת דבק חיבורים, חיזוקים ולכה.</p></section>
 
     <section class="keep"><h2>לפני שחותכים הכול</h2><ul class="tips">
       <li>מודדים את עובי הפלטה בקליבר ומעדכנים בהגדרות. כל המידות משתנות איתו.</li>
       <li>בונים קודם את כל החלקים מקרטון בגודל מלא, כדי לוודא שהחלוקה ורמת הקושי מתאימות.</li>
       <li>חותכים ומדביקים חלק אחד מעץ, ומודדים אותו לפני שממשיכים לשאר.</li>
-      <li>מגש בסיס עם שפה ימנע מהחלקים להחליק. הצלע הפנימית שלו: משולש של ${num(cfg.edge * 10)} מ"מ.</li>
+      <li>הפתח בין קצות הלוחות מבחוץ הוא ${mm(t.minOpening)} עד ${mm(t.maxOpening)}. הלוחות נוגעים רק בקו פנימי. בדקו חיזוק בגודל מלא לפני ייצור סדרתי. מרק משלים את הצורה ואינו תחליף לחיבור נושא עומס.</li>
+      <li>למגש משולש עם צלע פנימית של ${mm(cfg.edge * 10)}, צלע הבסיס במודל היא ${mm(t.baseEdge)}. במרכוז נשארים ${num(cfg.gap / Math.SQRT2, 2)} מ״מ לכל דופן. מדדו אחרי גימור והתאימו מרווח הרכבה.</li>
     </ul></section>`;
     $('sheet').onchange = (e) => { change({ sheet: e.target.value || cfg.sheet }); $('sheet').focus(); };
     $('svg').onclick = download;
@@ -314,21 +335,16 @@
   function renderTemplates() {
     const W = 188, H = 225, big = [];
     const pages = plan.boards.map((b) => {
-      const { cut, inner } = upright(b);
-      let best = null;
-      for (let d = 0; d < 180 && !best; d += 3) {
-        const a = (d * Math.PI) / 180, turn = (pts) => pts.map(([x, y]) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]);
-        const c = turn(cut), [x0, y0, x1, y1] = bounds(c);
-        if (x1 - x0 <= W && y1 - y0 <= H) best = { c, i: turn(inner), x0, y0, w: x1 - x0, h: y1 - y0 };
-      }
+      const { cut } = upright(b);
+      const best = Geo.fitPage(cut, W, H);
       const head = `<h2>תבנית 1:1, סוג ${b.number}, לחתוך ${b.count}</h2>`;
       if (!best) { big.push(b.number); return ''; }
       const w = Math.max(best.w, 102) + 2, h = best.h + 14;
-      return `<div class="template">${head}<p>מדפיסים ב-100%, בלי התאמה לדף. הקו למטה חייב להימדד 100 מ"מ בדיוק.</p>
-        <svg direction="ltr" width="${w}mm" height="${h}mm" viewBox="${best.x0 - 1} ${best.y0 - 1} ${w} ${h}"><path d="${pathOf(best.c)}" fill="none" stroke="#000" stroke-width=".25"/>${cfg.method === 'bevel' ? `<path d="${pathOf(best.i)}" fill="none" stroke="#000" stroke-width=".2" stroke-dasharray="2 1.5"/>` : ''}
-        <path d="M${best.x0} ${best.y0 + best.h + 8}h100m0 -2v4m-100 -4v4" stroke="#000" stroke-width=".3" fill="none"/></svg></div>`;
+      return `<div class="template">${head}<p>מדפיסים ב-100%, בלי התאמה לדף. המרחק בין מרכזי סימוני הקצה למטה צריך להיות 100 מ״מ.</p>
+        <svg direction="ltr" width="${w}mm" height="${h}mm" viewBox="-1 -1 ${w} ${h}"><path d="${pathOf(best.points)}" fill="none" stroke="#000" stroke-width=".25"/>
+        <path d="M0 ${best.h + 8}h100m0 -2v4m-100 -4v4" stroke="#000" stroke-width=".3" fill="none"/></svg></div>`;
     }).join('');
-    $('templates').innerHTML = (big.length ? `<p>גדולות מדף A4, ולכן בלי תבנית מודפסת: סוג ${big.join(', ')}. בשבילן משתמשים בקובץ ה-SVG.</p>` : '') + pages;
+    $('templates').innerHTML = (big.length ? `<p>אינן נכנסות לשטח ההדפסה שהוקצה בדף A4: סוג ${big.join(', ')}. בשבילן משתמשים בקובץ ה-SVG.</p>` : '') + pages;
   }
 
   function download() {
@@ -346,13 +362,13 @@
   try { view = window.createView($('view'), (i) => { if (tab === 'plan') { shape = plan.pieces[i].shape; renderShapes(); paint(); } }); }
   catch (err) {
     console.error(err);
-    $('view').innerHTML = '<p class="fallback">התצוגה התלת-ממדית לא נטענה. כל המידות בלשונית החיתוך תקינות ואפשר לעבוד לפיהן.</p><div hidden><input id="explode"><button id="play"></button><button id="prev"></button><button id="next"></button><span id="step-label"></span><i id="explode-bar"></i><i id="step-bar"></i></div>';
+    $('view').innerHTML = '<p class="fallback">התצוגה התלת-ממדית לא נטענה. מידות החיתוך והערות התכנון זמינות בלשונית החיתוך.</p><div hidden><input id="explode"><button id="play"></button><button id="prev"></button><button id="next"></button><span id="step-label"></span><i id="explode-bar"></i><i id="step-bar"></i></div>';
   }
   function paint() {
     if (view) view.update({ ...look, only: look.only && tab === 'plan', shape, build: tab === 'build' ? { order, step, t: stepT } : null });
   }
   function toggle(id, key) { if ($(id)) $(id).onclick = () => { look[key] = !look[key]; $(id).setAttribute('aria-pressed', look[key]); paint(); }; }
-  toggle('paint', 'paint'); toggle('xray', 'xray'); toggle('only', 'only');
+  toggle('paint', 'paint'); toggle('xray', 'xray'); toggle('bare', 'bare'); toggle('only', 'only');
   if (view) { $('home').onclick = () => view.home(); $('explode').oninput = (e) => { look.explode = e.target.value / 100; paint(); }; }
 
   function go(name) {

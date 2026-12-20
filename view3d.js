@@ -104,9 +104,17 @@
         skin.castShadow = skin.receiveShadow = true; skin.userData.piece = p.index;
         const line = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 5), new THREE.LineBasicMaterial({ color: '#1d2523' }));
         const core = p.cavity && new THREE.Mesh(meshGeometry(p.cavity), new THREE.MeshLambertMaterial({ color: new THREE.Color('#d8b978').convertSRGBToLinear() }));
+        let panels = null, seams = null;
+        if (core && !plan.tooThick.length) {
+          const faces = Geo.squarePanels(p.cavity, plan.opts.thickness).flatMap((b) => b.faces);
+          panels = new THREE.Mesh(meshGeometry({ faces }), skin.material.clone());
+          panels.userData.piece = p.index;
+          seams = new THREE.LineSegments(new THREE.EdgesGeometry(panels.geometry, 5), line.material.clone());
+          group.add(panels, seams);
+        }
         group.add(skin, line); if (core) group.add(core);
         scene.add(group);
-        return { p, group, skin, line, core, color: colors[p.shape], out: sub(mean(p.nominal.vertices), centre) };
+        return { p, group, skin, line, core, panels, seams, color: colors[p.shape], out: sub(mean(p.nominal.vertices), centre) };
       });
       update(state);
     }
@@ -129,11 +137,15 @@
         }
         it.group.visible = visible;
         it.group.position.set(...move);
-        const m = it.skin.material;
+        const bare = !!(s.bare && it.panels);
+        it.skin.visible = it.line.visible = !bare;
+        if (it.panels) it.panels.visible = it.seams.visible = bare;
+        const active = bare ? it.panels : it.skin;
+        const m = active.material;
         m.map = s.paint ? null : wood; m.color.set(s.paint ? it.color : '#ffffff').convertSRGBToLinear();
         m.transparent = s.xray || dim; m.opacity = s.xray ? 0.22 : dim ? 0.3 : 1; m.depthWrite = !(s.xray || dim);
         m.needsUpdate = true;
-        it.skin.castShadow = !dim; it.skin.receiveShadow = !s.xray;
+        active.castShadow = !dim; active.receiveShadow = !s.xray;
         if (it.core) it.core.visible = s.xray;
       });
       draw();
@@ -146,7 +158,7 @@
       if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
       const r = el.getBoundingClientRect(), ray = new THREE.Raycaster();
       ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), camera);
-      const hit = ray.intersectObjects(items.filter((i) => i.group.visible).map((i) => i.skin))[0];
+      const hit = ray.intersectObjects(items.filter((i) => i.group.visible).map((i) => i.skin.visible ? i.skin : i.panels))[0];
       if (hit) onPick(hit.object.userData.piece);
     });
     resize();
