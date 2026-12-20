@@ -204,6 +204,21 @@
     });
   }
 
+  // Solid square-cut panels for the unfinished view. Each inside face is
+  // extruded outwards by the measured thickness, leaving the seams open.
+  function squarePanels(cavity, thickness) {
+    return cavity.faces.map(({ points, normal }) => {
+      const top = points.map((p) => add(p, mul(normal, thickness)));
+      const sides = points.map((p, i) => {
+        const j = (i + 1) % points.length;
+        return { points: [p, points[j], top[j], top[i]], normal: unit(cross(sub(points[j], p), normal)) };
+      });
+      return { vertices: [...points, ...top], faces: [
+        { points: top, normal }, { points: [...points].reverse(), normal: mul(normal, -1) }, ...sides,
+      ] };
+    });
+  }
+
   // One board per face. `outer` is the visible side, `inner` the glued side.
   function boardsOf(outer, cavity) {
     return outer.faces.map((f, fi) => {
@@ -318,7 +333,7 @@
 
   /*
    * opts: model, edge, thickness, gap (between two neighbouring pieces),
-   *       method 'bevel' | 'square', woodDensity, fillDensity (g/cm3), fill (0..1)
+   *       method 'bevel' | 'square', woodDensity, fillDensity, puttyDensity (g/cm3), fill (0..1)
    */
   function plan(opts) {
     const model = MODELS.find((m) => m.id === opts.model);
@@ -375,7 +390,9 @@
       s.cornerVolume = cm3(opts.method === 'square' ? shell - boardVolume : 0);
       s.fillVolume = s.cavityVolume * opts.fill;
       s.fillWeight = s.fillVolume * opts.fillDensity;
-      s.weight = s.woodVolume * opts.woodDensity + s.fillWeight;
+      s.woodWeight = s.woodVolume * opts.woodDensity;
+      s.puttyWeight = s.cornerVolume * (opts.puttyDensity ?? 1);
+      s.weight = s.woodWeight + s.fillWeight + s.puttyWeight;
       s.boards.forEach((b) => b.type.uses.push({ letter: s.letter, perPiece: b.count }));
     });
     result.boards = [...types.values()];
@@ -384,8 +401,19 @@
       b.mirrorOf = m && opts.method === 'bevel' ? m.number : null;
     });
     const total = (f) => shapes.reduce((sum, s) => sum + f(s) * s.pieces.length, 0);
+    // Insetting all four boundary planes by gap/2 also shrinks the envelope.
+    // For a regular tetrahedron r = edge / (2√6) and height = 4r.
+    const nominalHeight = opts.edge * Math.sqrt(2 / 3);
+    const openings = result.boards.flatMap((b) => b.edges.map((e) =>
+      opts.method === 'square' ? 2 * t * Math.cos(e.dihedral / (2 * DEG)) : 0));
     result.totals = {
-      height: opts.edge * Math.sqrt(2 / 3),
+      nominalHeight,
+      height: nominalHeight - 2 * opts.gap,
+      baseEdge: opts.edge - Math.sqrt(6) * opts.gap,
+      minOpening: Math.min(...openings),
+      maxOpening: Math.max(...openings),
+      woodWeight: total((s) => s.woodWeight),
+      puttyWeight: total((s) => s.puttyWeight),
       boards: result.boards.reduce((n, b) => n + b.count, 0),
       boardArea: result.boards.reduce((n, b) => n + b.count * b.area, 0) / 100,
       cavity: total((s) => s.cavityVolume),
@@ -444,6 +472,25 @@
     return pts.map((p) => [p[0] - x, p[1] - y]);
   }
   const size = (pts) => [Math.max(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[1]))];
+  // At the first fitting angle, either a pair of vertices spans the page
+  // width or a pair spans its height. Solve these equalities modulo π.
+  function fitPage(pts, width, height) {
+    const angles = [0];
+    pts.forEach(([x, y], i) => pts.slice(i + 1).forEach(([u, v]) => {
+      const d = Math.hypot(u - x, v - y), a = Math.atan2(v - y, u - x);
+      for (const [limit, axis] of [[width, 0], [height, Math.PI / 2]]) {
+        if (d < limit) continue;
+        const delta = Math.acos(limit / d);
+        angles.push(axis - a + delta, axis - a - delta);
+      }
+    }));
+    for (const angle of angles) {
+      const points = toOrigin(spin(pts, angle)), [w, h] = size(points);
+      if (w <= width + EPS && h <= height + EPS) return { points, w, h, angle };
+    }
+    return null;
+  }
+
   function span(pts, y) { // x range of a convex outline at height y
     let lo = Infinity, hi = -Infinity;
     pts.forEach((p, i) => {
@@ -463,7 +510,18 @@
       .map((b) => {
         const s = sides(b.cut), i = s.indexOf(Math.max(...s));
         const p = b.cut[i], q = b.cut[(i + 1) % b.cut.length];
-        const flat = -Math.atan2(q[1] - p[1], q[0] - p[0]);
+        let flat = -Math.atan2(q[1] - p[1], q[0] - p[0]);
+        // The minimum width of a convex polygon occurs with an edge
+        // parallel to the side of the sheet. Keep the usual rows if possible.
+        if (size(toOrigin(spin(b.cut, flat)))[0] + 2 * spacing > sheetWidth + EPS) {
+          let narrowest = Infinity;
+          b.cut.forEach(([x, y], k) => {
+            const [u, v] = b.cut[(k + 1) % b.cut.length];
+            const angle = Math.PI / 2 - Math.atan2(v - y, u - x);
+            const w = size(toOrigin(spin(b.cut, angle)))[0];
+            if (w < narrowest - EPS) { narrowest = w; flat = angle; }
+          });
+        }
         const a = toOrigin(spin(b.cut, flat)), c = toOrigin(spin(b.cut, flat + Math.PI));
         return { b, a, c, h: size(a)[1] };
       })
@@ -501,6 +559,6 @@
     return { placed, width: fits ? sheetWidth : width, height, fits };
   }
 
-  return { MODELS, plan, assemblyOrder, nest, netTree, unfold, turnAbout, solid, hullPlanes, latticePoint, sweepHits, edgeDirs, sides, corners2, area2,
+  return { MODELS, plan, assemblyOrder, nest, fitPage, squarePanels, netTree, unfold, turnAbout, solid, hullPlanes, latticePoint, sweepHits, edgeDirs, sides, corners2, area2,
     vec: { add, sub, mul, dot, cross, len, unit, mean } };
 });
